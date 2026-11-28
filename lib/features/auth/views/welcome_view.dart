@@ -5,6 +5,7 @@ import '../controllers/auth_controller.dart';
 import '../../credit_account/views/credit_accounts_view.dart';
 import '../../asset/views/assets_view.dart';
 import '../../saving/views/savings_view.dart';
+import '../../health_score/views/health_score_view.dart';
 
 /// Simple welcome / home screen displayed upon successful authentication.
 class WelcomeView extends StatelessWidget {
@@ -168,6 +169,27 @@ class WelcomeView extends StatelessWidget {
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => SavingsView(
+                                token: controller.token,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 12),
+
+                      ElevatedButton.icon(
+                        icon: const Icon(Icons.health_and_safety),
+                        label: const Text('Điểm sức khỏe tài chính'),
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(double.infinity, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => HealthScoreView(
                                 token: controller.token,
                               ),
                             ),
