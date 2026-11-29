@@ -4,7 +4,7 @@ class Profile {
   final String email;
   final String phone;
   final String? occupation;
-  final DateTime? dateofbirth;
+  final DateTime? date_of_birth;
   final int numberofdependents;
   final double monthlyincome;
   Profile({
@@ -13,7 +13,7 @@ class Profile {
     required this.email,
     required this.phone,
     this.occupation,
-    this.dateofbirth,
+    this.date_of_birth,
     required this.numberofdependents,
     required this.monthlyincome,
   });
@@ -25,7 +25,7 @@ class Profile {
       email: json['email'] ?? '',
       phone: json['phone'] ?? '',
       occupation: json['occupation'] ?? '',
-      dateofbirth: json['date_of_birth'] != null
+      date_of_birth: json['date_of_birth'] != null
           ? DateTime.parse(json['date_of_birth'])
           : null,
       numberofdependents: json['number_of_dependents'] ?? 0,
@@ -41,11 +41,11 @@ class Profile {
       'email': email,
       'phone': phone,
       'occupation': occupation,
-      if (dateofbirth != null)
-        'dateofbirth':
-            '${dateofbirth!.year.toString().padLeft(4, '0')}-'
-            '${dateofbirth!.month.toString().padLeft(2, '0')}-'
-            '${dateofbirth!.day.toString().padLeft(2, '0')}',
+      if (date_of_birth != null)
+        'date_of_birth':
+            '${date_of_birth!.year.toString().padLeft(4, '0')}-'
+            '${date_of_birth!.month.toString().padLeft(2, '0')}-'
+            '${date_of_birth!.day.toString().padLeft(2, '0')}',
       'number_of_dependents': numberofdependents,
       'monthly_income': monthlyincome,
     };
@@ -55,13 +55,13 @@ class Profile {
     return {
       'full_name': fullName,
       'occupation': occupation,
-      if (dateofbirth != null)
-        'dateofbirth':
-            '${dateofbirth!.year.toString().padLeft(4, '0')}-'
-            '${dateofbirth!.month.toString().padLeft(2, '0')}-'
-            '${dateofbirth!.day.toString().padLeft(2, '0')}',
+      if (date_of_birth != null)
+        'date_of_birth':
+            '${date_of_birth!.year.toString().padLeft(4, '0')}-'
+            '${date_of_birth!.month.toString().padLeft(2, '0')}-'
+            '${date_of_birth!.day.toString().padLeft(2, '0')}',
       'number_of_dependents': numberofdependents,
-      'monthly_income': monthlyincome,
+      'monthly_income': monthlyincome.toStringAsFixed(2),
     };
   }
 }

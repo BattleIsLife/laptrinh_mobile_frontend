@@ -13,6 +13,8 @@ class ProfileController extends ChangeNotifier {
   bool get isSaving => _isSaving;
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
+  final Map<String, String> _fieldErrors = {};
+  Map<String, String> get fieldErrors => Map.unmodifiable(_fieldErrors);
 
   final ProfileService _profileservice;
   ProfileController({
@@ -43,22 +45,38 @@ class ProfileController extends ChangeNotifier {
   }
 
   Future<bool> updateprofile(Profile profile) async {
+    _isSaving = true;
+    _errorMessage = null;
+    notifyListeners();
     try {
-      _isSaving = true;
-      _errorMessage = null;
-      notifyListeners();
       _profile = await _profileservice.updateProfile(profile);
       return true;
     } on ApiException catch (e) {
-      _isLoading = false;
-      _errorMessage = e.message;
-      notifyListeners();
+      final data = e.responseData;
+      final rawErrors = data is Map ? data['errors'] : null;
+      if (rawErrors is Map) {
+        for (final entry in rawErrors.entries) // rawerrors là một map kiểu key: value không thể lặp được phải dùng entries để biến (key,value)
+        {
+          if (entry.value is String) {
+            _fieldErrors[entry.key.toString()] = entry.value as String;
+          }
+        }
+      }
+      _errorMessage = _fieldErrors.isEmpty ? e.message : null;
       return false;
     } catch (e) {
       _errorMessage = "Đã xảy ra lỗi không xác định. Vui lòng thử lại sau.";
+      return false;
+    } finally {
       _isSaving = false;
       notifyListeners();
-      return false;
+    }
+  }
+
+  void clearFieldError(String field) {
+    if (_fieldErrors.containsKey(field)) {
+      _fieldErrors.remove(field);
+      notifyListeners(); // báo UI rebuild → lỗi biến mất
     }
   }
 }

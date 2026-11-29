@@ -1,0 +1,76 @@
+import 'package:flutter/material.dart';
+
+import '../../debt/models/debt.dart';
+
+import '../../debt/views/components/debt_list_body.dart';
+import '../../debt/views/components/debt_summary_header.dart';
+import '../../debt/views/debt_detail_view.dart';
+import '../../debt/controllers/debt_controller.dart';
+import '../../debt/controllers/debt_payment_controller.dart';
+
+class DebtView extends StatefulWidget {
+  final DebtController? debtController;
+  const DebtView({super.key, this.debtController});
+
+  @override
+  State<DebtView> createState() => _DebtViewState();
+}
+
+class _DebtViewState extends State<DebtView> {
+  late final DebtController _debtController;
+  Future<void> _openDebtDetail(Debt debt) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => DebtDetailView(
+          debtId: debt.id,
+          debtController: _debtController,
+          debtPaymentController: DebtPaymentController(),
+        ),
+      ),
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _debtController = widget.debtController ?? DebtController();
+    _debtController.loaddebt();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Quản lý khoản nợ')),
+      body: ListenableBuilder(
+        listenable: _debtController,
+        builder: (context, _) {
+          if (_debtController.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final debt = _debtController.debt;
+          if (debt.isEmpty) {
+            return Center(
+              child: Text(_debtController.errorMessage ?? 'Chưa có khoản nợ'),
+            );
+          }
+          return Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DebtSummaryHeader(
+                    debts: debt,
+                    debtController: _debtController,
+                  ),
+                  const SizedBox(height: 16),
+                  DebtListBody(onDebtTap: _openDebtDetail, debts: debt),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

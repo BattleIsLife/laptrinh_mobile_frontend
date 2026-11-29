@@ -1,8 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/features/debt/controllers/debt_controller.dart';
+
+import '../../views/add_debt_sheet.dart';
+
+import '../../models/debt.dart';
 
 import '../../../../core/theme/app_theme.dart';
 
 class DebtSummaryHeader extends StatelessWidget {
+  final List<Debt> debts;
+  final DebtController debtController;
+  const DebtSummaryHeader({
+    super.key,
+    required this.debts,
+    required this.debtController,
+  });
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -32,7 +44,7 @@ class DebtSummaryHeader extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    '3 khoản',
+                    '${debtController.activeDebtCount}',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -45,7 +57,13 @@ class DebtSummaryHeader extends StatelessWidget {
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(minimumSize: const Size(0, 40)),
               onPressed: () {
-                print("print");
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        AddDebtSheet(debtController: debtController),
+                  ),
+                );
               },
               icon: const Icon(Icons.add, size: 14, color: Colors.white),
               label: const Text('Thêm'),
@@ -117,7 +135,7 @@ class DebtSummaryHeader extends StatelessWidget {
                 text: TextSpan(
                   children: [
                     TextSpan(
-                      text: '125.000.000',
+                      text: '${debtController.totalRemainingDebt}',
                       style: const TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.w800,
@@ -139,7 +157,7 @@ class DebtSummaryHeader extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                '2 khoản nợ đang phát sinh lãi suất & kỳ hạn thanh toán',
+                '${debtController.activeDebtCount} khoản nợ đang phát sinh lãi suất & kỳ hạn thanh toán',
                 style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
               ),
               const SizedBox(height: 16),
@@ -186,7 +204,7 @@ class DebtSummaryHeader extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '8.500.000 đ',
+                                  '${debtController.totalMonthlyPayment}đ',
                                   style: const TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.bold,
@@ -222,7 +240,7 @@ class DebtSummaryHeader extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '2 tháng nữa',
+                                  debtController.nextDueDateText,
                                   style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,

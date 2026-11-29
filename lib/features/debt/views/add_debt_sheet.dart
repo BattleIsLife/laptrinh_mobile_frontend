@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../models/debt.dart';
+import '../controllers/debt_controller.dart';
 
 class AddDebtSheet extends StatefulWidget {
-  const AddDebtSheet({super.key});
+  final DebtController debtController;
+  const AddDebtSheet({super.key, required this.debtController});
   @override
   State<AddDebtSheet> createState() => _AddDebtSheetState();
 }
 
 class _AddDebtSheetState extends State<AddDebtSheet> {
-  final _formKey = GlobalKey<FormState>; //giúp gọi lệnh kiểm tra tất cả các ô nhập liệu mà ko cần kiểm tra từng ô
+  final _formKey = GlobalKey<FormState>(); //giúp gọi lệnh kiểm tra tất cả các ô nhập liệu mà ko cần kiểm tra từng ô
   DateTime _startDate = DateTime.now();
   DateTime _endDate = DateTime(2050);
   final List<String> _bankOptions = [
@@ -20,12 +22,61 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
     'FE Credit',
   ];
   String _selectedLender = 'VPBank';
-  String _selectedDebtType = 'unsecured';
+  String _selectedDebtType = 'CREDIT_CARD';
   final _totalAmountCtrl = TextEditingController(text: '100000000');
   final _remainingAmountCtrl = TextEditingController(text: '75000000');
   final _monthlyPaymentCtrl = TextEditingController(text: '3500000');
   final _interestRateCtrl = TextEditingController(text: '12.5');
-  void _submitForm() {}
+
+  bool get _hasValidDateRange =>
+      DateUtils.dateOnly(_endDate).isAfter(DateUtils.dateOnly(_startDate));
+  @override
+  void dispose() {
+    _totalAmountCtrl.dispose();
+    _remainingAmountCtrl.dispose();
+    _monthlyPaymentCtrl.dispose();
+    _interestRateCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submitForm() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (!_hasValidDateRange) return;
+
+    final debt = Debt(
+      id: '', // backend tự sinh
+      userId: '', // lấy từ auth session
+      lenderName: _selectedLender,
+      debtType: _selectedDebtType,
+      totalAmount: double.parse(_totalAmountCtrl.text),
+      remainingAmount: double.parse(_remainingAmountCtrl.text),
+      monthlyPayment: double.parse(_monthlyPaymentCtrl.text),
+      interestRate: double.parse(_interestRateCtrl.text),
+      startDate: _startDate,
+      endDate: _endDate,
+      dueDayOfMonth: _startDate.day, // mặc định lấy ngày bắt đầu
+      status: 'active',
+      createdAt: DateTime.now(), // client tạm, backend sẽ ghi đè
+      updatedAt: DateTime.now(),
+    );
+    final bool success = await widget.debtController.adddebt(debt);
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Thêm khoản nợ thành công!')),
+      );
+      Navigator.of(context).pop(true);
+    } else {
+      if (widget.debtController.fieldErrors.isNotEmpty) {
+        setState(() {});
+      } else {
+        final error =
+            widget.debtController.errorMessage ?? 'Lỗi không xác định';
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error)));
+      }
+    }
+  }
+
   Future<void> _pickDate({
     required DateTime initialDate,
     required ValueChanged<DateTime>
@@ -112,216 +163,309 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(18),
+      body: ListenableBuilder(
+        listenable: widget.debtController,
+        builder: (context, _) => Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.post_add_rounded,
+                        color: Color(0xFF1E40AF),
+                        size: 32,
+                      ),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Thêm khoản nợ mới',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Nhập thông tin hợp đồng vay để hệ thống tự động phân tích tài chính.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                child: const Row(
+                const SizedBox(height: 20),
+                const Text(
+                  'Tổ chức cho vay / Ngân hàng *',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField(
+                  value: _selectedLender,
+                  items: _bankOptions.map((bank) {
+                    return DropdownMenuItem(value: bank, child: Text(bank));
+                  }).toList(),
+                  onChanged: (val) => setState(() => _selectedLender = val!),
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
                   children: [
-                    Icon(
-                      Icons.post_add_rounded,
-                      color: Color(0xFF1E40AF),
-                      size: 32,
+                    ChoiceChip(
+                      label: const Text('Vay tín chấp'),
+                      selected: _selectedDebtType == 'CREDIT_CARD', //biến kiểu bool quyết định thẻ này được chọn ko
+                      onSelected: (_) =>
+                          setState(() => _selectedDebtType = 'CREDIT_CARD'),
                     ),
-                    SizedBox(width: 12),
+                    ChoiceChip(
+                      label: const Text('Vay trả góp'),
+                      selected: _selectedDebtType == 'INSTALLMENT',
+                      onSelected: (_) =>
+                          setState(() => _selectedDebtType = 'INSTALLMENT'),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Vay thế chấp'),
+                      selected: _selectedDebtType == 'MORTGAGE',
+                      onSelected: (_) =>
+                          setState(() => _selectedDebtType = 'MORTGAGE'),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Vay cá nhân'),
+                      selected: _selectedDebtType == 'PERSONAL',
+                      onSelected: (_) =>
+                          setState(() => _selectedDebtType = 'PERSONAL'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'Tổng số tiền vay ban đầu (Gốc) *',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _totalAmountCtrl, // dùng để lưu lại giá trị biến
+                  autovalidateMode: AutovalidateMode
+                      .onUserInteraction, //tự động kiểm tra lại và xoá chữ đỏ
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    suffixText: 'VND',
+                    border: OutlineInputBorder(),
+                    errorText:
+                        widget.debtController.fieldErrors['total_amount'],
+                  ),
+                  onChanged: (_) {
+                    widget.debtController.clearFieldError('total_amount');
+                  },
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Vui lòng nhập số tiền vay';
+                    }
+                    final amount = double.tryParse(value.trim());
+                    if (amount == null) {
+                      return 'Vui lòng nhập đúng định dạng số';
+                    }
+                    if (amount <= 0) {
+                      return 'Số tiền phải lớn hơn 0';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Dư nợ còn lại *',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _remainingAmountCtrl,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    suffixText: 'đ',
+                    border: const OutlineInputBorder(),
+                    errorText:
+                        widget.debtController.fieldErrors['remaining_amount'],
+                  ),
+                  onChanged: (_) {
+                    widget.debtController.clearFieldError('remaining_amount');
+                  },
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Vui lòng nhập dư nợ còn lại';
+                    }
+                    if (double.tryParse(value) == null) {
+                      return 'Số tiền không hợp lệ';
+                    }
+                    final remaining = double.parse(value);
+                    final total = double.tryParse(_totalAmountCtrl.text) ?? 0;
+                    if (remaining <= 0) {
+                      return 'Dư nợ phải lớn hơn 0';
+                    }
+                    if (remaining > total) {
+                      return 'Dư nợ không được lớn hơn tổng tiền vay';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Trả mỗi tháng *',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _monthlyPaymentCtrl,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    suffixText: 'đ/th',
+                    border: OutlineInputBorder(),
+                    errorText:
+                        widget.debtController.fieldErrors['monthly_payment'],
+                  ),
+                  onChanged: (_) {
+                    widget.debtController.clearFieldError('monthly_payment');
+                  },
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Vui lòng nhập số tiền trả hàng tháng';
+                    }
+                    if (double.tryParse(value) == null) {
+                      return 'Số tiền không hợp lệ';
+                    }
+                    if (double.parse(value) <= 0) {
+                      return 'Số tiền phải lớn hơn 0';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Lãi suất năm (%/năm)',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _interestRateCtrl,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    suffixText: '%/năm',
+                    border: OutlineInputBorder(),
+                    errorText:
+                        widget.debtController.fieldErrors['interest_rate'],
+                  ),
+                  onChanged: (_) {
+                    widget.debtController.clearFieldError('interest_rate');
+                  },
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Vui lòng nhập lãi suất';
+                    }
+                    if (double.tryParse(value) == null) {
+                      return 'Lãi suất không hợp lệ';
+                    }
+                    final rate = double.parse(value);
+                    if (rate < 0 || rate > 100) {
+                      return 'Lãi suất phải từ 0 đến 100';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Thêm khoản nợ mới',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Nhập thông tin hợp đồng vay để hệ thống tự động phân tích tài chính.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF475569),
-                            ),
-                          ),
-                        ],
+                      child: _buildDateField(
+                        label: 'Ngày bắt đầu',
+                        selectedDate: _startDate,
+                        onTap: () {
+                          _pickDate(
+                            initialDate: _startDate,
+                            onDateSelected: (newDate) {
+                              setState(() {
+                                _startDate = newDate; // Cập nhật lại ngày bắt đầu khi người dùng chọn xong
+                              });
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildDateField(
+                        label: 'Dự kiến kết thúc',
+                        selectedDate: _endDate,
+                        onTap: () {
+                          _pickDate(
+                            initialDate: _endDate,
+                            onDateSelected: (newDate) {
+                              setState(() {
+                                _endDate = newDate;
+                              });
+                            },
+                          );
+                        },
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Tổ chức cho vay / Ngân hàng *',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField(
-                value: _selectedLender,
-                items: _bankOptions.map((bank) {
-                  return DropdownMenuItem(value: bank, child: Text(bank));
-                }).toList(),
-                onChanged: (val) => setState(() => _selectedLender = val!),
-              ),
-              const SizedBox(height: 20),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  ChoiceChip(
-                    label: const Text('Vay tín chấp'),
-                    selected: _selectedDebtType == 'unsecured', //biến kiểu bool quyết định thẻ này được chọn ko
-                    onSelected: (_) =>
-                        setState(() => _selectedDebtType = 'unsecured'),
-                  ),
-                  ChoiceChip(
-                    label: const Text('Vay trả góp'),
-                    selected: _selectedDebtType == 'installment',
-                    onSelected: (_) =>
-                        setState(() => _selectedDebtType = 'installment'),
-                  ),
-                  ChoiceChip(
-                    label: const Text('Vay thế chấp'),
-                    selected: _selectedDebtType == 'mortgage',
-                    onSelected: (_) =>
-                        setState(() => _selectedDebtType = 'mortgage'),
-                  ),
-                  ChoiceChip(
-                    label: const Text('Vay cá nhân'),
-                    selected: _selectedDebtType == 'personal',
-                    onSelected: (_) =>
-                        setState(() => _selectedDebtType = 'personal'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Tổng số tiền vay ban đầu (Gốc) *',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _totalAmountCtrl, // dùng để lưu lại giá trị biến
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  suffixText: 'VND',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Dư nợ còn lại *',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _remainingAmountCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  suffixText: 'đ',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Trả mỗi tháng *',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _monthlyPaymentCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  suffixText: 'đ/th',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Lãi suất năm (%/năm)',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _interestRateCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  suffixText: '%/năm',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildDateField(
-                      label: 'Ngày bắt đầu',
-                      selectedDate: _startDate,
-                      onTap: () {
-                        _pickDate(
-                          initialDate: _startDate,
-                          onDateSelected: (newDate) {
-                            setState(() {
-                              _startDate = newDate; // Cập nhật lại ngày bắt đầu khi người dùng chọn xong
-                            });
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildDateField(
-                      label: 'Dự kiến kết thúc',
-                      selectedDate: _endDate,
-                      onTap: () {
-                        _pickDate(
-                          initialDate: _endDate,
-                          onDateSelected: (newDate) {
-                            setState(() {
-                              _endDate = newDate;
-                            });
-                          },
-                        );
-                      },
+                if (!_hasValidDateRange) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Ngày kết thúc phải sau ngày bắt đầu.',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontSize: 12,
                     ),
                   ),
                 ],
-              ),
 
-              const SizedBox(height: 24),
+                const SizedBox(height: 24),
 
-              Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Hủy'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 7,
-                    child: ElevatedButton(
-                      onPressed: _submitForm,
-                      child: const Text(
-                        'Lưu khoản nợ',
-                        style: TextStyle(color: Colors.white),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Hủy'),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 7,
+                      child: ElevatedButton(
+                        onPressed: _submitForm,
+                        child: const Text(
+                          'Lưu khoản nợ',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

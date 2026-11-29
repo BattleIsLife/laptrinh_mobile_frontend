@@ -23,6 +23,10 @@ class ApiConfig {
 
   /// Savings endpoints (theo tài liệu API Mục tiêu tiết kiệm)
   static const String savingsEndpoint = '/api/savings';
+  //Debts endpints
+  static const String debtEndpoint = '/api/debts';
+  //Debtspayment endpoints
+  static const String debtPaymentEndpoint = '/api/debt-payments';
 
   /// Network timeout configurations
   static const Duration connectTimeout = Duration(seconds: 10);

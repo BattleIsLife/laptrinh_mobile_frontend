@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -55,23 +54,21 @@ class ServerException extends ApiException {
 class ApiClient {
   final http.Client _client;
 
-  ApiClient({http.Client? client})
-      : _client = client ?? http.Client();
+  ApiClient({http.Client? client}) : _client = client ?? http.Client();
 
   /// Token xác thực dùng chung cho toàn bộ ApiClient.
   static String? _authToken;
 
   /// Cập nhật token sau khi đăng nhập hoặc đăng xuất.
   static void setAuthToken(String? token) {
-    _authToken =
-        token?.trim().isNotEmpty == true ? token!.trim() : null;
+    _authToken = token?.trim().isNotEmpty == true ? token!.trim() : null;
   }
 
   /// Default headers sent with requests.
   Map<String, String> get defaultHeaders => {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      };
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  };
 
   /// Builds request headers including Bearer token if available.
   Map<String, String> _buildHeaders(
@@ -82,8 +79,7 @@ class ApiClient {
 
     // Ưu tiên token được truyền trực tiếp.
     // Nếu không có thì sử dụng token đã lưu.
-    final authToken =
-        (token != null && token.isNotEmpty) ? token : _authToken;
+    final authToken = (token != null && token.isNotEmpty) ? token : _authToken;
 
     if (authToken != null && authToken.isNotEmpty) {
       merged['Authorization'] = 'Bearer $authToken';
@@ -268,7 +264,7 @@ class ApiClient {
         if (status == 'false' || status == false) {
           final message =
               _extractErrorMessage(responseData) ??
-                  'Yêu cầu xử lý không thành công.';
+              'Yêu cầu xử lý không thành công.';
 
           throw ApiException(
             message,
@@ -285,7 +281,7 @@ class ApiClient {
 
     final message =
         _extractErrorMessage(responseData) ??
-            'Yêu cầu thất bại với mã trạng thái ${response.statusCode}.';
+        'Yêu cầu thất bại với mã trạng thái ${response.statusCode}.';
 
     if (response.statusCode == 401) {
       throw UnauthorizedException(message);

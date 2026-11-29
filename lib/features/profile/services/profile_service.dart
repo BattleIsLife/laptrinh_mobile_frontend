@@ -52,7 +52,7 @@ class HttpProfileService implements ProfileService {
   Future<Profile> getProfile() async {
     final response = await _apiClient.get(
       ApiConfig.profileEndpoint,
-      headers: {'Authorization': 'Bearer $_token'},
+      token: _token,
     );
 
     return Profile.fromJson(response['data']);
@@ -63,7 +63,7 @@ class HttpProfileService implements ProfileService {
     final response = await _apiClient.patch(
       ApiConfig.profileEndpoint,
       body: profile.toUpdate(),
-      headers: {'Authorization': 'Bearer $_token'},
+      token: _token,
     );
     return Profile.fromJson(response['data']);
   }

@@ -55,7 +55,7 @@ class DebtListBody extends StatelessWidget {
           border: Border.all(color: const Color(0xFFE2E8F0)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.02),
+              color: Colors.black.withValues(alpha: 0.02),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -366,7 +366,7 @@ class DebtListBody extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            const Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Column(
@@ -396,7 +396,7 @@ class DebtListBody extends StatelessWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Đúng hạn 100%',
+                      'Đã trả: ${debt.paidAmount} đ (${debt.paidPercentage}%)',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,

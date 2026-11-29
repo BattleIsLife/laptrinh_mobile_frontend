@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../controllers/profile_controller.dart';
 
@@ -60,7 +61,7 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
       occupation: _occupationController.text,
       numberofdependents: int.tryParse(_dependentsController.text) ?? 0,
       monthlyincome: double.tryParse(_incomeController.text) ?? 0.0,
-      dateofbirth: widget.profile.dateofbirth,
+      date_of_birth: widget.profile.date_of_birth,
     );
     final bool success = await widget.profileController.updateprofile(
       updatedProfile,
@@ -82,11 +83,12 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
     return Column(
       children: [
         _buildAccountSection(),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         _buildPersonalSection(),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         _buildActionButtons(),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        _buildSystemData(),
       ],
     );
   }
@@ -167,7 +169,9 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
           value: (widget.profile.id).toString(),
           action: TextButton.icon(
             onPressed: () {
-              print('sao chép');
+              Clipboard.setData(
+                ClipboardData(text: widget.profile.id.toString()),
+              );
             },
             label: const Text('Sao chép', style: TextStyle(fontSize: 12)),
             icon: const Icon(Icons.copy, size: 12),
@@ -194,20 +198,27 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
   }
 
   Widget _buildPersonalSection() {
+    final errors = widget.profileController.fieldErrors;
     return _buildCard(
       icon: Icons.person_outline,
       title: 'THÔNG TIN NHÂN KHẨU & NGHỀ NGHIỆP',
       children: [
         _isEditing
-            ? _buildEditRow(label: 'Họ và tên', controller: _fullNameController)
+            ? _buildEditRow(
+                label: 'Họ và tên',
+                controller: _fullNameController,
+                errorText: errors['full_name'],
+                onChanged: (_) =>
+                    widget.profileController.clearFieldError('full_name'),
+              )
             : _buildRow(label: 'Họ và tên', value: widget.profile.fullName),
         _buildDivider(),
         _buildRow(
           label: 'Ngày sinh',
-          value: widget.profile.dateofbirth != null
-              ? '${widget.profile.dateofbirth!.day.toString().padLeft(2, '0')}/'
-                    '${widget.profile.dateofbirth!.month.toString().padLeft(2, '0')}/'
-                    '${widget.profile.dateofbirth!.year}'
+          value: widget.profile.date_of_birth != null
+              ? '${widget.profile.date_of_birth!.day.toString().padLeft(2, '0')}/'
+                    '${widget.profile.date_of_birth!.month.toString().padLeft(2, '0')}/'
+                    '${widget.profile.date_of_birth!.year}'
               : 'Chưa cập nhật',
         ),
         _buildDivider(),
@@ -215,6 +226,9 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
             ? _buildEditRow(
                 label: 'Nghề nghiệp',
                 controller: _occupationController,
+                errorText: errors['occupation'],
+                onChanged: (_) =>
+                    widget.profileController.clearFieldError('occupation'),
               )
             : _buildRow(
                 label: 'Nghề nghiệp',
@@ -226,6 +240,10 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
                 label: 'Số người phụ thuộc',
                 controller: _dependentsController,
                 keyboardType: TextInputType.number,
+                errorText: errors['number_of_dependents'],
+                onChanged: (_) => widget.profileController.clearFieldError(
+                  'number_of_dependents',
+                ),
               )
             : _buildRow(
                 label: 'Số người phụ thuộc',
@@ -237,6 +255,9 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
                 label: 'Thu nhập hàng tháng',
                 controller: _incomeController,
                 keyboardType: TextInputType.number,
+                errorText: errors['monthly_income'],
+                onChanged: (_) =>
+                    widget.profileController.clearFieldError('monthly_income'),
               )
             : _buildRow(
                 label: 'Thu nhập hàng tháng',
@@ -345,31 +366,142 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
     required String label,
     required TextEditingController controller,
     TextInputType keyboardType = TextInputType.text,
+    String? errorText,
+    ValueChanged<String>? onChanged,
   }) {
-    return Row(
+    final hasError = errorText != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 120,
-          child: Text(
-            label,
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+          decoration: BoxDecoration(
+            color: hasError
+                ? Colors.red.withValues(alpha: 0.05)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: hasError ? Border.all(color: Colors.red, width: 1.5) : null,
+          ),
+
+          child: Row(
+            children: [
+              SizedBox(
+                width: 120,
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                ),
+              ),
+              Expanded(
+                child: TextFormField(
+                  controller: controller,
+                  keyboardType: keyboardType,
+                  style: const TextStyle(fontSize: 13),
+                  onChanged: onChanged,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(
+                      vertical: 8,
+                      horizontal: 6,
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    suffixIcon: hasError
+                        ? const Icon(Icons.error, color: Colors.red, size: 18)
+                        : null,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        Expanded(
-          child: TextFormField(
-            controller: controller,
-            keyboardType: keyboardType,
-            style: const TextStyle(fontSize: 13),
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(6),
-              ),
+        if (hasError)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, left: 4),
+            child: Row(
+              children: [
+                const Icon(Icons.error, color: Colors.red, size: 10),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    errorText,
+                    style: const TextStyle(fontSize: 10, color: Colors.red),
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
       ],
+    );
+  }
+
+  Widget _buildSystemData() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Tiêu đề
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: const [
+                Icon(Icons.info_outline, size: 14, color: Colors.blue),
+                SizedBox(width: 6),
+                Text(
+                  'DỮ LIỆU HỆ THỐNG',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.blue,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+
+          // Rows
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Column(
+              children: [
+                _buildSystemRow('Ngày tạo tài khoản', '10/01/2024'),
+                Divider(height: 1, color: Colors.grey.shade100),
+                _buildSystemRow('Ngày cập nhật gần nhất', '18/09/2026'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSystemRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          ),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          ),
+        ],
+      ),
     );
   }
 
