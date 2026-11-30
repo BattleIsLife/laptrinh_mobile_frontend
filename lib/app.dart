@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'core/navigation/app_navigator.dart';
+import 'core/network/api_client.dart';
 import 'core/theme/app_theme.dart';
 import 'features/asset/controllers/asset_controller.dart';
 import 'features/asset/services/mock_asset_service.dart';
@@ -28,17 +30,24 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: AppNavigator.navigatorKey,
       title: 'Flutter Auth MVC',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-<<<<<<< HEAD
-      home: LoginView(
-       
-      ),
+      home: const AuthGate(),
     );
-=======
-      home: HealthScoreView(),
-      );
->>>>>>> 152c55e8e85ec5697ba14bc78dc37eb33a5ae09b
+  }
+}
+
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ApiClient.isTokenValid()) {
+      return const LoginView();
+    }
+    return const CreditAccountsView();
   }
 }

@@ -47,6 +47,7 @@ class HttpAuthService implements AuthService {
     final response = await _apiClient.post(
       ApiConfig.loginEndpoint,
       body: {'username': email, 'password': password},
+      requiresAuth: false,
     );
 
     return AuthResult.fromJson(response);
@@ -67,6 +68,7 @@ class HttpAuthService implements AuthService {
         'phone': phone,
         'password': password,
       },
+      requiresAuth: false,
     );
   }
 
@@ -75,6 +77,7 @@ class HttpAuthService implements AuthService {
     final response = await _apiClient.post(
       '/api/auth/get_otp',
       body: request.toGetOtpJson(),
+      requiresAuth: false,
     );
     return response['message'] as String? ?? 'Đã sinh ra mã OTP';
   }
@@ -93,6 +96,7 @@ class HttpAuthService implements AuthService {
     final response = await _apiClient.post(
       '/api/auth/reset_password',
       body: request.toResetPasswordJson(),
+      requiresAuth: false,
     );
     return response['message'] as String? ?? 'Đã đổi mật khẩu thành công!!';
   }

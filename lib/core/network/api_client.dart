@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
@@ -59,9 +60,56 @@ class ApiClient {
   /// Token xác thực dùng chung cho toàn bộ ApiClient.
   static String? _authToken;
 
+  /// Callback được gọi khi không có token, token hết hạn hoặc server trả 401.
+  static VoidCallback? onUnauthorized;
+
+  static String? get authToken => _authToken;
+  static bool get hasToken => _authToken != null && _authToken!.isNotEmpty;
+
   /// Cập nhật token sau khi đăng nhập hoặc đăng xuất.
   static void setAuthToken(String? token) {
     _authToken = token?.trim().isNotEmpty == true ? token!.trim() : null;
+  }
+
+  /// Kiểm tra token có tồn tại, đúng định dạng JWT (3 phần) và chưa hết hạn.
+  static bool isTokenValid([String? token]) {
+    final target = (token != null && token.isNotEmpty) ? token : _authToken;
+    if (target == null || target.isEmpty) return false;
+
+    try {
+      final parts = target.split('.');
+      if (parts.length != 3) return false;
+
+      final normalized = base64Url.normalize(parts[1]);
+      final payloadJson = utf8.decode(base64Url.decode(normalized));
+      final payload = jsonDecode(payloadJson);
+
+      if (payload is! Map<String, dynamic>) return false;
+      final exp = payload['exp'];
+      if (exp is! num) return false;
+
+      final expiryDate = DateTime.fromMillisecondsSinceEpoch(
+        exp.toInt() * 1000,
+      );
+      return DateTime.now().isBefore(expiryDate);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Xóa token hiện tại và kích hoạt điều hướng về trang đăng nhập.
+  static void handleUnauthorized() {
+    setAuthToken(null);
+    onUnauthorized?.call();
+  }
+
+  void _ensureValidTokenIfRequired(bool requiresAuth, String? token) {
+    if (requiresAuth && !isTokenValid(token)) {
+      handleUnauthorized();
+      throw UnauthorizedException(
+        'Không tìm thấy token hoặc phiên đăng nhập không hợp lệ.',
+      );
+    }
   }
 
   /// Default headers sent with requests.
@@ -94,7 +142,9 @@ class ApiClient {
     Map<String, dynamic>? queryParams,
     Map<String, String>? headers,
     String? token,
+    bool requiresAuth = true,
   }) async {
+    _ensureValidTokenIfRequired(requiresAuth, token);
     final uri = ApiConfig.getUri(endpoint, queryParams);
     final mergedHeaders = _buildHeaders(headers, token);
 
@@ -121,7 +171,9 @@ class ApiClient {
     Map<String, dynamic>? body,
     Map<String, String>? headers,
     String? token,
+    bool requiresAuth = true,
   }) async {
+    _ensureValidTokenIfRequired(requiresAuth, token);
     final uri = ApiConfig.getUri(endpoint);
     final mergedHeaders = _buildHeaders(headers, token);
 
@@ -152,7 +204,9 @@ class ApiClient {
     Map<String, dynamic>? body,
     Map<String, String>? headers,
     String? token,
+    bool requiresAuth = true,
   }) async {
+    _ensureValidTokenIfRequired(requiresAuth, token);
     final uri = ApiConfig.getUri(endpoint);
     final mergedHeaders = _buildHeaders(headers, token);
 
@@ -184,7 +238,9 @@ class ApiClient {
     Map<String, dynamic>? queryParams,
     Map<String, String>? headers,
     String? token,
+    bool requiresAuth = true,
   }) async {
+    _ensureValidTokenIfRequired(requiresAuth, token);
     final uri = ApiConfig.getUri(endpoint, queryParams);
     final mergedHeaders = _buildHeaders(headers, token);
 
@@ -220,7 +276,9 @@ class ApiClient {
     Map<String, dynamic>? body,
     Map<String, String>? headers,
     String? token,
+    bool requiresAuth = true,
   }) async {
+    _ensureValidTokenIfRequired(requiresAuth, token);
     final uri = ApiConfig.getUri(endpoint);
     final mergedHeaders = _buildHeaders(headers, token);
 
@@ -239,7 +297,7 @@ class ApiClient {
     } on http.ClientException {
       throw NetworkException();
     } on TimeoutException {
-      throw RequestTimeoutException();
+      throw RequestTimeoutException();  
     } on FormatException {
       throw ApiException('Phản hồi từ máy chủ không đúng định dạng JSON.');
     }
@@ -264,7 +322,7 @@ class ApiClient {
         if (status == 'false' || status == false) {
           final message =
               _extractErrorMessage(responseData) ??
-              'Yêu cầu xử lý không thành công.';
+                  'Yêu cầu xử lý không thành công.';
 
           throw ApiException(
             message,
@@ -281,9 +339,10 @@ class ApiClient {
 
     final message =
         _extractErrorMessage(responseData) ??
-        'Yêu cầu thất bại với mã trạng thái ${response.statusCode}.';
+            'Yêu cầu thất bại với mã trạng thái ${response.statusCode}.';
 
     if (response.statusCode == 401) {
+      handleUnauthorized();
       throw UnauthorizedException(message);
     } else if (response.statusCode >= 500) {
       throw ServerException(message, response.statusCode);
