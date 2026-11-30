@@ -86,8 +86,9 @@ class DebtPaymentController extends ChangeNotifier {
     } on ApiException catch (e) {
       _errorMessage = e.message;
       return false;
-    } catch (_) {
-      _errorMessage = 'Đã xảy ra lỗi khi ghi nhận thanh toán.';
+    } catch (e) {
+      print('>>> DEBUG loadUnpayment error: $e');
+      _errorMessage = 'Không tải được danh sách kỳ chưa thanh toán.';
       return false;
     } finally {
       _isSaving = false;

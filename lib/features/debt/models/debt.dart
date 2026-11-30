@@ -32,7 +32,8 @@ class Debt {
     required this.updatedAt,
   });
   //kiểm tra đã tất toán chưa
-  bool get isSettled => status == 'settled' || remainingAmount <= 0;
+  bool get isSettled =>
+      status.toUpperCase() == 'SETTLED' || remainingAmount <= 0;
   // số tiền gốc đã trả
   double get paidAmount => (totalAmount - remainingAmount).clamp(
     0.0,
@@ -77,14 +78,14 @@ class Debt {
       monthlyPayment:
           double.tryParse(json['monthly_payment'].toString()) ?? 0.0,
       interestRate: double.tryParse(json['interest_rate'].toString()) ?? 0.0,
-      startDate: DateTime.parse(json['start_date']),
+      startDate: DateTime.parse(json['start_date']).toLocal(),
       endDate: json['end_date'] != null
-          ? DateTime.parse(json['end_date'].toString())
+          ? DateTime.parse(json['end_date'].toString()).toLocal()
           : null,
       dueDayOfMonth: int.tryParse(json['due_day_of_month'].toString()) ?? 1,
       status: json['status'] ?? 'active',
-      createdAt: DateTime.parse(json['created_at']),
-      updatedAt: DateTime.parse(json['updated_at']),
+      createdAt: DateTime.parse(json['created_at']).toLocal(),
+      updatedAt: DateTime.parse(json['updated_at']).toLocal(),
     );
   }
   Map<String, dynamic> toJson() {

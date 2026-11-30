@@ -159,6 +159,7 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
             ),
           ),
         ),
+        const SizedBox(width: 12),
         Expanded(
           child: OutlinedButton.icon(
             onPressed: () => setState(() {
@@ -408,13 +409,16 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
                   ),
                 ),
                 Expanded(
-                  child: Text(
-                    dateText,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: selectedDate != null
-                          ? Colors.black87
-                          : Colors.grey,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Text(
+                      dateText,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: selectedDate != null
+                            ? Colors.black87
+                            : Colors.grey,
+                      ),
                     ),
                   ),
                 ),

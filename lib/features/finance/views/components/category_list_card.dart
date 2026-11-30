@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../auth/views/income_list_view.dart';
+import '../../../auth/views/expense_list_view.dart';
+import '../../../debt/views/debt_view.dart';
+import '../../../saving/views/savings_view.dart';
+import '../../../asset/views/assets_view.dart';
+import '../../../credit_account/views/credit_accounts_view.dart';
 import '../../../../core/theme/app_theme.dart';
 
 class CategoryItem {
@@ -35,10 +41,7 @@ class CategoryListCard extends StatelessWidget {
         amount: '25.000.000 đ',
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) =>
-                const Scaffold(body: Center(child: Text('Thu nhập'))),
-          ),
+          MaterialPageRoute(builder: (_) => const IncomeListView()),
         ),
       ),
       CategoryItem(
@@ -48,10 +51,7 @@ class CategoryListCard extends StatelessWidget {
         amount: '17.000.000 đ',
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) =>
-                const Scaffold(body: Center(child: Text('Chi tiêu'))),
-          ),
+          MaterialPageRoute(builder: (_) => const ExpenseListView()),
         ),
       ),
       CategoryItem(
@@ -63,9 +63,7 @@ class CategoryListCard extends StatelessWidget {
         amountColor: Colors.red,
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => const Scaffold(body: Center(child: Text('Khoản'))),
-          ),
+          MaterialPageRoute(builder: (_) => const DebtView()),
         ),
       ),
       CategoryItem(
@@ -75,10 +73,7 @@ class CategoryListCard extends StatelessWidget {
         amount: '45.000.000 đ',
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) =>
-                const Scaffold(body: Center(child: Text('Tiết kiệm'))),
-          ),
+          MaterialPageRoute(builder: (_) => const SavingsView()),
         ),
       ),
       CategoryItem(
@@ -89,10 +84,7 @@ class CategoryListCard extends StatelessWidget {
         amount: '350.000.000 đ',
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) =>
-                const Scaffold(body: Center(child: Text('Tài sản'))),
-          ),
+          MaterialPageRoute(builder: (_) => const AssetsView()),
         ),
       ),
       CategoryItem(
@@ -102,24 +94,7 @@ class CategoryListCard extends StatelessWidget {
         hasArrow: true,
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) =>
-                const Scaffold(body: Center(child: Text('Tài khoản tín dụng'))),
-          ),
-        ),
-      ),
-      CategoryItem(
-        icon: Icons.request_page_outlined,
-        iconBgColor: const Color(0xFFE8F5E9),
-        label: 'Yêu cầu tín dụng mới',
-        hasArrow: true,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const Scaffold(
-              body: Center(child: Text('Yêu cầu tín dụng mới')),
-            ),
-          ),
+          MaterialPageRoute(builder: (_) => const CreditAccountsView()),
         ),
       ),
     ];

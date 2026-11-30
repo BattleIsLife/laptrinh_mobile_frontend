@@ -26,7 +26,7 @@ class Profile {
       phone: json['phone'] ?? '',
       occupation: json['occupation'] ?? '',
       date_of_birth: json['date_of_birth'] != null
-          ? DateTime.parse(json['date_of_birth'])
+          ? DateTime.parse(json['date_of_birth']).toLocal()
           : null,
       numberofdependents: json['number_of_dependents'] ?? 0,
       monthlyincome:

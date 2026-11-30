@@ -74,7 +74,7 @@ class DebtListBody extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
-                    debt.debtType == 'installment'
+                    debt.debtType.toUpperCase() == 'INSTALLMENT'
                         ? Icons.account_balance_wallet_outlined
                         : Icons.account_balance_outlined,
                     color: const Color(0xFF2563EB),
