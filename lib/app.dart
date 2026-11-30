@@ -23,6 +23,7 @@ import 'features/homepage/views/components/credit_score_card.dart';
 import 'features/saving/controllers/saving_controller.dart';
 import 'features/saving/services/mock_saving_service.dart';
 import 'features/saving/views/savings_view.dart';
+
 /// Root Application Widget configuring theme and home route.
 class App extends StatelessWidget {
   const App({super.key});
@@ -39,7 +40,6 @@ class App extends StatelessWidget {
   }
 }
 
-
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -48,6 +48,6 @@ class AuthGate extends StatelessWidget {
     if (!ApiClient.isTokenValid()) {
       return const LoginView();
     }
-    return const HealthScoreView();
+    return const LoginView();
   }
 }

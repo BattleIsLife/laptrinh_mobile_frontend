@@ -11,7 +11,7 @@ import '../../profile/controllers/profile_controller.dart';
 import '../../profile/views/profile_view.dart';
 import 'income_list_view.dart';
 import 'expense_list_view.dart';
-import 'credit_score_view.dart';
+import '../../../main_screen.dart';
 import '../../debt/controllers/debt_controller.dart';
 import '../../debt/views/debt_view.dart';
 
@@ -58,11 +58,9 @@ class _LoginViewState extends State<LoginView> {
     if (token == null || token.isEmpty) {
       return;
     }
-  Navigator.of(context).push(
-  MaterialPageRoute(
-    builder: (_) => const HealthScoreView(),
-  ),
-);
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => MainScreen(token: token)),
+    );
   }
 
   @override
