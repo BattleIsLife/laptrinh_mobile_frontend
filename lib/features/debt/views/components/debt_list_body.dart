@@ -171,8 +171,8 @@ class DebtListBody extends StatelessWidget {
               children: [
                 Text(
                   isFirstPeriodUnpaid
-                      ? 'Kỳ hạn còn lại: 3 tháng'
-                      : 'Gốc: ${debt.totalAmount} đ',
+                      ? 'Gốc: ${debt.totalAmount} đ'
+                      : 'kỳ hạn còn lại ${debt.remainingMonths} tháng',
                   style: const TextStyle(
                     fontSize: 11,
                     color: Color(0xFF64748B),
@@ -243,7 +243,7 @@ class DebtListBody extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            'Ngày 2 hàng tháng',
+                            'Ngày ${debt.dueDayOfMonth} hàng tháng',
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,

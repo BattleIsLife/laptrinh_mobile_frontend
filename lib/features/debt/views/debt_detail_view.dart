@@ -455,8 +455,8 @@ class _DebtDetailViewState extends State<DebtDetailView> {
                         width: double.infinity,
                         height: 50,
                         child: ElevatedButton.icon(
-                          onPressed: () => {
-                            Navigator.of(context).push(
+                          onPressed: () async {
+                            final paid = await Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) => SelectPaymentPeriodView(
                                   debt: debt,
@@ -464,7 +464,12 @@ class _DebtDetailViewState extends State<DebtDetailView> {
                                       widget.debtPaymentController,
                                 ),
                               ),
-                            ),
+                            );
+                            if (paid == true && mounted) {
+                              await widget.debtController.loadDebtDetail(
+                                widget.debtId,
+                              );
+                            }
                           },
                           icon: const Icon(
                             Icons.add_card_rounded,

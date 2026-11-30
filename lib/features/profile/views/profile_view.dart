@@ -6,6 +6,8 @@ import '../controllers/profile_controller.dart';
 import 'components/profile_header.dart';
 import 'components/profile_infocard.dart';
 import '../models/profile.dart';
+import '../../../core/network/api_client.dart';
+import '../../auth/views/login_view.dart';
 
 class ProfileView extends StatefulWidget {
   final ProfileController? profileController;
@@ -63,7 +65,11 @@ class _ProfileViewState extends State<ProfileView> {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: () {
-                        print('Change password button pressed');
+                        ApiClient.setAuthToken(null); // Xóa token đang lưu
+                        Navigator.of(context).pushAndRemoveUntil(
+                          MaterialPageRoute(builder: (_) => const LoginView()),
+                          (route) => false, // Xóa hết các màn trước đó
+                        );
                       },
                       icon: const Icon(Icons.logout, color: Colors.red),
                       label: const Text(

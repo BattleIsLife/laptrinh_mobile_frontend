@@ -28,6 +28,9 @@ class _DebtViewState extends State<DebtView> {
         ),
       ),
     );
+    if (mounted) {
+      await _debtController.loaddebt();
+    }
   }
 
   @override

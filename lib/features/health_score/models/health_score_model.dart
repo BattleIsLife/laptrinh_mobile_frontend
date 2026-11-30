@@ -8,13 +8,19 @@ class HealthMetricModel {
     required this.message,
   });
 
-  factory HealthMetricModel.fromJson(Map<String, dynamic>? json) {
-    if (json == null) {
+  factory HealthMetricModel.fromJson(dynamic raw) {
+    if (raw == null) {
       return const HealthMetricModel(result: null, message: '');
     }
+    if (raw is Map<String, dynamic>) {
+      return HealthMetricModel(
+        result: _toNullableDouble(raw['result']),
+        message: raw['message']?.toString() ?? '',
+      );
+    }
     return HealthMetricModel(
-      result: _toNullableDouble(json['result']),
-      message: json['message']?.toString() ?? '',
+      result: _toNullableDouble(raw),
+      message: '',
     );
   }
 
@@ -35,26 +41,33 @@ class CashflowMetricModel {
     required this.message,
   });
 
-  factory CashflowMetricModel.fromJson(Map<String, dynamic>? json) {
-    if (json == null) {
+  factory CashflowMetricModel.fromJson(dynamic raw) {
+    if (raw == null) {
       return const CashflowMetricModel(result: [], message: '');
     }
-    final rawList = json['result'];
-    final parsedList = <double?>[];
-    if (rawList is List) {
-      for (final item in rawList) {
-        if (item == null) {
-          parsedList.add(null);
-        } else if (item is num) {
-          parsedList.add(item.toDouble());
-        } else {
-          parsedList.add(double.tryParse(item.toString()));
+    if (raw is Map<String, dynamic>) {
+      final rawList = raw['result'];
+      final parsedList = <double?>[];
+      if (rawList is List) {
+        for (final item in rawList) {
+          if (item == null) {
+            parsedList.add(null);
+          } else if (item is num) {
+            parsedList.add(item.toDouble());
+          } else {
+            parsedList.add(double.tryParse(item.toString()));
+          }
         }
       }
+      return CashflowMetricModel(
+        result: parsedList,
+        message: raw['message']?.toString() ?? '',
+      );
     }
+    final singleValue = HealthMetricModel._toNullableDouble(raw);
     return CashflowMetricModel(
-      result: parsedList,
-      message: json['message']?.toString() ?? '',
+      result: singleValue != null ? [singleValue] : [],
+      message: '',
     );
   }
 }
@@ -78,21 +91,17 @@ class HealthScoreModel {
   });
 
   factory HealthScoreModel.fromJson(Map<String, dynamic> json) {
+    final recommendation = json['recommendation']?.toString() ?? '';
+    final rawMessage = json['message']?.toString() ?? '';
     return HealthScoreModel(
       healthScore: HealthMetricModel._toNullableDouble(json['health_score']),
-      message: json['message']?.toString() ?? '',
-      dti: HealthMetricModel.fromJson(
-        json['dti'] as Map<String, dynamic>?,
-      ),
-      savingRate: HealthMetricModel.fromJson(
-        json['saving_rate'] as Map<String, dynamic>?,
-      ),
+      message: recommendation.isNotEmpty ? recommendation : rawMessage,
+      dti: HealthMetricModel.fromJson(json['dti']),
+      savingRate: HealthMetricModel.fromJson(json['saving_rate']),
       emergencyFundMonths: HealthMetricModel.fromJson(
-        json['emergency_fund_months'] as Map<String, dynamic>?,
+        json['emergency_fund_months'],
       ),
-      cashflowRecent: CashflowMetricModel.fromJson(
-        json['cashflow_recent'] as Map<String, dynamic>?,
-      ),
+      cashflowRecent: CashflowMetricModel.fromJson(json['cashflow_recent']),
     );
   }
 
