@@ -52,6 +52,16 @@ class Debt {
         .clamp(1, 999);
   }
 
+  int get remainingMonths {
+    if (isSettled || endDate == null) return 0;
+    final now = DateTime.now();
+    if (!endDate!.isAfter(now)) return 0;
+
+    final months =
+        (endDate!.year - now.year) * 12 + (endDate!.month - now.month);
+    return months.clamp(0, 999);
+  }
+
   factory Debt.fromJson(Map<String, dynamic> json) {
     return Debt(
       id: json['id'].toString(),

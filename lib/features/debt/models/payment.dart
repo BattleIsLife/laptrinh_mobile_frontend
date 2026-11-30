@@ -47,7 +47,7 @@ class DebtPayment {
       amountDue: double.tryParse(json['amount_due'].toString()) ?? 0.0,
       amountPaid: double.tryParse(json['amount_paid'].toString()) ?? 0.0,
       isLate: json['is_late'] == true || json['is_late'] == 1,
-      dayLate: json['day_late'] as int? ?? 0,
+      dayLate: json['days_late'] as int? ?? 0,
       status: json['status'] ?? 'unpaid',
       createdAt: DateTime.parse(json['created_at']),
     );

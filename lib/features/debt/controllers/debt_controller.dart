@@ -85,8 +85,6 @@ class DebtController extends ChangeNotifier {
     } on ApiException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
-      print('>>> DEBUG loaddebt error: $e'); // thêm dòng này
-      print('>>> DEBUG error type: ${e.runtimeType}');
       _errorMessage = "Đã xảy ra lỗi không xác định. Vui lòng thử lại sau.";
     } finally {
       _isLoading = false;
@@ -97,6 +95,7 @@ class DebtController extends ChangeNotifier {
   Future<bool> adddebt(Debt debt) async {
     _isSaving = true;
     _errorMessage = null;
+    _fieldErrors.clear();
     notifyListeners();
     try {
       await _debtService.addDebt(debt);

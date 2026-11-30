@@ -5,6 +5,7 @@ import '../../controllers/profile_controller.dart';
 
 import '../../models/profile.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../auth/views/forgot_pass_view.dart';
 
 class ProfileInfoCard extends StatefulWidget {
   final Profile profile;
@@ -26,6 +27,7 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
   late TextEditingController _occupationController;
   late TextEditingController _dependentsController;
   late TextEditingController _incomeController;
+  DateTime? _selectedBirthDate;
   @override
   void initState() {
     super.initState();
@@ -40,6 +42,7 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
     _incomeController = TextEditingController(
       text: widget.profile.monthlyincome.toString(), //widget là đối tượng widget hiện tại mà State đang quản lý. Nếu ProfileInfoCard khai báo thuộc tính profile, thì trong lớp State bạn truy cập nó bằng widget.profile
     );
+    _selectedBirthDate = widget.profile.date_of_birth;
   }
 
   @override
@@ -52,6 +55,23 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
     super.dispose();
   }
 
+  Future<void> _pickBirthDate() async {
+    final now = DateTime.now();
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedBirthDate ?? DateTime(2000, 1, 1),
+      firstDate: DateTime(1920),
+      lastDate: now,
+      helpText: 'CHỌN NGÀY SINH',
+      cancelText: 'HỦY',
+      confirmText: 'CHỌN',
+    );
+    if (picked != null) {
+      setState(() => _selectedBirthDate = picked);
+      widget.profileController.clearFieldError('date_of_birth');
+    }
+  }
+
   Future<void> _save() async {
     Profile updatedProfile = Profile(
       id: widget.profile.id,
@@ -61,7 +81,7 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
       occupation: _occupationController.text,
       numberofdependents: int.tryParse(_dependentsController.text) ?? 0,
       monthlyincome: double.tryParse(_incomeController.text) ?? 0.0,
-      date_of_birth: widget.profile.date_of_birth,
+      date_of_birth: _selectedBirthDate,
     );
     final bool success = await widget.profileController.updateprofile(
       updatedProfile,
@@ -141,7 +161,10 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
         ),
         Expanded(
           child: OutlinedButton.icon(
-            onPressed: () => setState(() => _isEditing = false),
+            onPressed: () => setState(() {
+              _isEditing = false;
+              _selectedBirthDate = widget.profile.date_of_birth;
+            }),
             icon: const Icon(
               Icons.cancel,
               color: Color.fromARGB(255, 222, 109, 101),
@@ -187,7 +210,9 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
           value: '••••••••',
           action: TextButton.icon(
             onPressed: () {
-              //  navigate sang màn hình đổi mật khẩu
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ForgotPasswordView()),
+              );
             },
             icon: const Icon(Icons.lock_reset, size: 14),
             label: const Text('Đổi mật khẩu', style: TextStyle(fontSize: 12)),
@@ -213,14 +238,21 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
               )
             : _buildRow(label: 'Họ và tên', value: widget.profile.fullName),
         _buildDivider(),
-        _buildRow(
-          label: 'Ngày sinh',
-          value: widget.profile.date_of_birth != null
-              ? '${widget.profile.date_of_birth!.day.toString().padLeft(2, '0')}/'
-                    '${widget.profile.date_of_birth!.month.toString().padLeft(2, '0')}/'
-                    '${widget.profile.date_of_birth!.year}'
-              : 'Chưa cập nhật',
-        ),
+        _isEditing
+            ? _buildDateEditRow(
+                label: 'Ngày sinh',
+                selectedDate: _selectedBirthDate,
+                onTap: _pickBirthDate,
+                errorText: errors['date_of_birth'],
+              )
+            : _buildRow(
+                label: 'Ngày sinh',
+                value: widget.profile.date_of_birth != null
+                    ? '${widget.profile.date_of_birth!.day.toString().padLeft(2, '0')}/'
+                          '${widget.profile.date_of_birth!.month.toString().padLeft(2, '0')}/'
+                          '${widget.profile.date_of_birth!.year}'
+                    : 'Chưa cập nhật',
+              ),
         _buildDivider(),
         _isEditing
             ? _buildEditRow(
@@ -332,6 +364,77 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
             color: valueColor ?? Colors.black87,
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildDateEditRow({
+    required String label,
+    required DateTime? selectedDate,
+    required VoidCallback onTap,
+    String? errorText,
+  }) {
+    final hasError = errorText != null;
+    final dateText = selectedDate != null
+        ? '${selectedDate.day.toString().padLeft(2, '0')}/'
+              '${selectedDate.month.toString().padLeft(2, '0')}/'
+              '${selectedDate.year}'
+        : 'Chọn ngày sinh';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
+            decoration: BoxDecoration(
+              color: hasError
+                  ? Colors.red.withValues(alpha: 0.05)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+              border: hasError
+                  ? Border.all(color: Colors.red, width: 1.5)
+                  : null,
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 120,
+                  child: Text(
+                    label,
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    dateText,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: selectedDate != null
+                          ? Colors.black87
+                          : Colors.grey,
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.calendar_today_outlined,
+                  size: 16,
+                  color: Colors.blue,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (hasError)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, left: 4),
+            child: Text(
+              errorText,
+              style: const TextStyle(fontSize: 10, color: Colors.red),
+            ),
+          ),
       ],
     );
   }

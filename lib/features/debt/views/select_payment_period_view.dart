@@ -51,7 +51,9 @@ class _SelectPaymentPeriodViewState extends State<SelectPaymentPeriodView> {
           if (widget.debtPaymentController.isLoadingUnpaid) {
             return const Center(child: CircularProgressIndicator());
           }
-          final payments = widget.debtPaymentController.unPayment;
+          final payments = widget.debtPaymentController.unPayment
+              .where((p) => p.debtId == widget.debt.id)
+              .toList();
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -150,7 +152,7 @@ class _SelectPaymentPeriodViewState extends State<SelectPaymentPeriodView> {
                     onPressed: _selectedPayment == null
                         ? null
                         : () async {
-                            await Navigator.push<bool>(
+                            final paid = await Navigator.push<bool>(
                               context,
                               MaterialPageRoute(
                                 builder: (_) => RecordPaymentView(
@@ -161,13 +163,18 @@ class _SelectPaymentPeriodViewState extends State<SelectPaymentPeriodView> {
                                 ),
                               ),
                             );
+                            if (paid == true && context.mounted) {
+                              Navigator.pop(context, true);
+                            }
                           },
                     child: const Text('Tiếp tục →'),
                   ),
                 ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Quay lại Chi tiết khoản nợ'),
+                Center(
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Quay lại Chi tiết khoản nợ'),
+                  ),
                 ),
               ],
             ),

@@ -21,10 +21,29 @@ class RecordPaymentView extends StatefulWidget {
 }
 
 class _RecordPaymentViewState extends State<RecordPaymentView> {
-  final _amountCtrl = TextEditingController(text: '3500000');
+  late final TextEditingController _amountCtrl;
   DateTime _paymentDate = DateTime.now();
   double get _amountPaid => double.tryParse(_amountCtrl.text) ?? 0;
   double get _remainingAfter => widget.debt.remainingAmount - _amountPaid;
+
+  @override
+  void initState() {
+    super.initState();
+    final remainingForPeriod =
+        (widget.payment.amountDue - widget.payment.amountPaid).clamp(
+          0.0,
+          double.infinity,
+        );
+    _amountCtrl = TextEditingController(
+      text: remainingForPeriod.toStringAsFixed(0),
+    );
+  }
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickDate() async {
     final DateTime? picked = await showDatePicker(
@@ -157,7 +176,7 @@ class _RecordPaymentViewState extends State<RecordPaymentView> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              'kỳ 09/2026',
+                              '${widget.payment.dueDate}',
                               style: const TextStyle(
                                 fontSize: 10,
                                 color: AppTheme.textMuted,
@@ -230,7 +249,7 @@ class _RecordPaymentViewState extends State<RecordPaymentView> {
                             ),
                           ),
                           Text(
-                            '${widget.debt.createdAt.day.toString().padLeft(2, '0')}/${widget.debt.createdAt.month.toString().padLeft(2, '0')}/${widget.debt.createdAt.year}',
+                            '${widget.payment.dueDate.day.toString().padLeft(2, '0')}/${widget.payment.dueDate.month.toString().padLeft(2, '0')}/${widget.payment.dueDate.year}',
                             style: const TextStyle(
                               fontSize: 12,
                               color: AppTheme.textPrimary,
@@ -346,7 +365,7 @@ class _RecordPaymentViewState extends State<RecordPaymentView> {
                             ),
                           ),
                           Text(
-                            '- ${widget.payment.amountPaid}đ',
+                            '- ${_amountPaid}đ',
                             style: const TextStyle(
                               fontSize: 14,
                               color: Color(0xFFDC2626),

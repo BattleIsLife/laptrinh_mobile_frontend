@@ -78,10 +78,16 @@ class DebtPaymentController extends ChangeNotifier {
         paymentId: paymentId,
         amountPaid: amount,
       );
-      await loadpayment();
+      await Future.wait([
+        loadpayment(),
+        loadUnpayment(),
+      ]); // Load lại cả 2 danh sách
       return true;
     } on ApiException catch (e) {
       _errorMessage = e.message;
+      return false;
+    } catch (_) {
+      _errorMessage = 'Đã xảy ra lỗi khi ghi nhận thanh toán.';
       return false;
     } finally {
       _isSaving = false;
