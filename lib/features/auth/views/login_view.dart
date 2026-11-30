@@ -10,6 +10,7 @@ import '../../profile/controllers/profile_controller.dart';
 import '../../profile/views/profile_view.dart';
 import 'income_list_view.dart';
 import 'expense_list_view.dart';
+import 'credit_score_view.dart';
 import '../../debt/controllers/debt_controller.dart';
 import '../../debt/views/debt_view.dart';
 
@@ -56,11 +57,11 @@ class _LoginViewState extends State<LoginView> {
     if (token == null || token.isEmpty) {
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => DebtView(debtController: DebtController(token: token)),
-      ),
-    );
+  Navigator.of(context).push(
+  MaterialPageRoute(
+    builder: (_) => const CreditScoreView(),
+  ),
+);
   }
 
   @override

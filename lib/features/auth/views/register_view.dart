@@ -41,6 +41,7 @@ class _RegisterViewState extends State<RegisterView> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Đăng ký tài khoản thành công! Vui lòng đăng nhập.'),
+        backgroundColor: AppTheme.successColor,
       ),
     );
     Navigator.of(context).pop(); // Quay lại trang đăng nhập

@@ -21,8 +21,8 @@ class App extends StatelessWidget {
       title: 'Flutter Auth MVC',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: CreditAccountsView(
-        controller: CreditController(service: MockCreditService()),
+      home: LoginView(
+       
       ),
     );
   }
