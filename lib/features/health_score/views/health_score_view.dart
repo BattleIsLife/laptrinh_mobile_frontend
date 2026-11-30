@@ -56,6 +56,39 @@ class _HealthScoreViewState extends State<HealthScoreView> {
     return labels.join('  |  ');
   }
 
+  Future<void> _handleReEvaluate() async {
+    final ok = await _controller.reEvaluate();
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Đã đánh giá lại điểm sức khỏe tài chính'
+              : (_controller.errorMessage ?? 'Đánh giá lại thất bại'),
+        ),
+        backgroundColor: ok ? Colors.green : Colors.red,
+      ),
+    );
+  }
+
+  (Color color, Color bgColor, IconData icon) _priorityStyle(
+    HealthRecommendationPriority priority,
+  ) {
+    switch (priority) {
+      case HealthRecommendationPriority.high:
+        return (Colors.red.shade700, Colors.red.shade50, Icons.warning_amber);
+      case HealthRecommendationPriority.medium:
+        return (Colors.orange.shade800, Colors.orange.shade50, Icons.info_outline);
+      case HealthRecommendationPriority.low:
+        return (Colors.blue.shade700, Colors.blue.shade50, Icons.thumb_up_alt_outlined);
+      case HealthRecommendationPriority.info:
+        return (Colors.blueGrey.shade700, Colors.blueGrey.shade50, Icons.help_outline);
+      case HealthRecommendationPriority.positive:
+        return (Colors.green.shade700, Colors.green.shade50, Icons.check_circle_outline);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
@@ -63,6 +96,25 @@ class _HealthScoreViewState extends State<HealthScoreView> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sức khỏe tài chính'),
+        actions: [
+          ListenableBuilder(
+            listenable: _controller,
+            builder: (context, _) {
+              final busy = _controller.isLoading || _controller.isReEvaluating;
+              return TextButton.icon(
+                onPressed: busy ? null : _handleReEvaluate,
+                icon: _controller.isReEvaluating
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh),
+                label: const Text('Đánh giá lại'),
+              );
+            },
+          ),
+        ],
       ),
       body: ListenableBuilder(
         listenable: _controller,
@@ -93,7 +145,8 @@ class _HealthScoreViewState extends State<HealthScoreView> {
                               ),
                             )
                             .toList(),
-                        onChanged: _controller.isLoading
+                        onChanged: (_controller.isLoading ||
+                                _controller.isReEvaluating)
                             ? null
                             : (val) {
                                 if (val != null) {
@@ -125,7 +178,8 @@ class _HealthScoreViewState extends State<HealthScoreView> {
                               ),
                             )
                             .toList(),
-                        onChanged: _controller.isLoading
+                        onChanged: (_controller.isLoading ||
+                                _controller.isReEvaluating)
                             ? null
                             : (val) {
                                 if (val != null) {
@@ -154,10 +208,24 @@ class _HealthScoreViewState extends State<HealthScoreView> {
                                   Center(
                                     child: Padding(
                                       padding: const EdgeInsets.all(16),
-                                      child: Text(
-                                        _controller.errorMessage!,
-                                        style: const TextStyle(color: Colors.red),
-                                        textAlign: TextAlign.center,
+                                      child: Column(
+                                        children: [
+                                          Text(
+                                            _controller.errorMessage!,
+                                            style: const TextStyle(
+                                              color: Colors.red,
+                                            ),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                          const SizedBox(height: 12),
+                                          ElevatedButton.icon(
+                                            onPressed: _controller.isReEvaluating
+                                                ? null
+                                                : _handleReEvaluate,
+                                            icon: const Icon(Icons.refresh),
+                                            label: const Text('Thử đánh giá lại'),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
@@ -187,6 +255,14 @@ class _HealthScoreViewState extends State<HealthScoreView> {
     final scoreText = model.healthScore != null
         ? '${model.healthScore!.toStringAsFixed(0)} / 100'
         : 'N/A';
+
+    final dtiEval = model.evaluateDti();
+    final savingEval = model.evaluateSavingRate();
+    final emergencyEval = model.evaluateEmergencyFund();
+    final cashflowEval = model.evaluateCashflow();
+    final recommendations = _controller.recommendations.isNotEmpty
+        ? _controller.recommendations
+        : model.generateRecommendations();
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -236,6 +312,23 @@ class _HealthScoreViewState extends State<HealthScoreView> {
                     textAlign: TextAlign.center,
                   ),
                 ],
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed:
+                      _controller.isReEvaluating ? null : _handleReEvaluate,
+                  icon: _controller.isReEvaluating
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh, size: 18),
+                  label: Text(
+                    _controller.isReEvaluating
+                        ? 'Đang đánh giá...'
+                        : 'Đánh giá lại',
+                  ),
+                ),
               ],
             ),
           ),
@@ -250,7 +343,7 @@ class _HealthScoreViewState extends State<HealthScoreView> {
           valueText: model.dti.result != null
               ? '${model.dti.result!.toStringAsFixed(1)}%'
               : 'N/A (Thiếu dữ liệu)',
-          message: model.dti.message,
+          evaluation: dtiEval,
         ),
 
         // 2. Chỉ số Tỷ lệ tiết kiệm (Saving Rate)
@@ -261,7 +354,7 @@ class _HealthScoreViewState extends State<HealthScoreView> {
           valueText: model.savingRate.result != null
               ? '${model.savingRate.result!.toStringAsFixed(1)}%'
               : 'N/A (Thiếu dữ liệu)',
-          message: model.savingRate.message,
+          evaluation: savingEval,
         ),
 
         // 3. Quỹ dự phòng khẩn cấp
@@ -272,7 +365,7 @@ class _HealthScoreViewState extends State<HealthScoreView> {
           valueText: model.emergencyFundMonths.result != null
               ? '${model.emergencyFundMonths.result!.toStringAsFixed(1)} tháng'
               : 'N/A (Thiếu dữ liệu)',
-          message: model.emergencyFundMonths.message,
+          evaluation: emergencyEval,
         ),
 
         // 4. Dòng tiền 3 tháng gần nhất
@@ -281,8 +374,31 @@ class _HealthScoreViewState extends State<HealthScoreView> {
           color: Colors.blue,
           title: 'Dòng tiền 3 tháng gần nhất',
           valueText: _formatCashflowList(model.cashflowRecent.result),
-          message: model.cashflowRecent.message,
+          evaluation: cashflowEval,
         ),
+
+        if (_controller.showRecommendations && recommendations.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'KHUYẾN NGHỊ TÀI CHÍNH',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+              Text(
+                '${recommendations.length} mục',
+                style: const TextStyle(fontSize: 12, color: Colors.black54),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...recommendations.map(_buildRecommendationCard),
+        ],
       ],
     );
   }
@@ -292,8 +408,12 @@ class _HealthScoreViewState extends State<HealthScoreView> {
     required Color color,
     required String title,
     required String valueText,
-    required String message,
+    required HealthRecommendation evaluation,
   }) {
+    final scoreBadge = evaluation.score != null
+        ? '${evaluation.score}/100'
+        : 'N/A';
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -314,6 +434,24 @@ class _HealthScoreViewState extends State<HealthScoreView> {
                     ),
                   ),
                 ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    'Điểm: $scoreBadge',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: color,
+                    ),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -325,13 +463,74 @@ class _HealthScoreViewState extends State<HealthScoreView> {
                 color: color,
               ),
             ),
-            if (message.isNotEmpty) ...[
+            if (evaluation.message.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
-                message,
+                evaluation.message,
                 style: const TextStyle(fontSize: 13, color: Colors.black87),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecommendationCard(HealthRecommendation item) {
+    final (accent, bgColor, icon) = _priorityStyle(item.priority);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      color: bgColor,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: accent.withValues(alpha: 0.3)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: accent, size: 18),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    item.category,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: accent,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: accent.withValues(alpha: 0.4)),
+                  ),
+                  child: Text(
+                    '${item.ruleCode} • ${item.priority.label}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: accent,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              item.message,
+              style: const TextStyle(fontSize: 13, color: Colors.black87),
+            ),
           ],
         ),
       ),

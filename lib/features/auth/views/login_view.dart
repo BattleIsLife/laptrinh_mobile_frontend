@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/features/health_score/views/health_score_view.dart';
 
 import '../../../core/config/api_config.dart';
 import '../../../core/theme/app_theme.dart';
@@ -59,7 +60,7 @@ class _LoginViewState extends State<LoginView> {
     }
   Navigator.of(context).push(
   MaterialPageRoute(
-    builder: (_) => const CreditScoreView(),
+    builder: (_) => const HealthScoreView(),
   ),
 );
   }

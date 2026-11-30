@@ -48,6 +48,6 @@ class AuthGate extends StatelessWidget {
     if (!ApiClient.isTokenValid()) {
       return const LoginView();
     }
-    return const CreditAccountsView();
+    return const HealthScoreView();
   }
 }

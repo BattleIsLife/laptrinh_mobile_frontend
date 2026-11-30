@@ -36,9 +36,175 @@ class MockSavingService extends SavingService {
       createdAt: '2026-06-01T08:00:00.000Z',
       updatedAt: '2026-11-20T08:00:00.000Z',
     ),
+    const SavingGoalModel(
+      id: 3,
+      userId: 1,
+      name: 'Du lịch Đà Nẵng',
+      targetAmount: 15000000,
+      currentAmount: 6500000,
+      monthlyContribution: 2000000,
+      interestRate: 3.5,
+      targetDate: '2027-04-30',
+      status: 'ACTIVE',
+      createdAt: '2026-09-10T08:00:00.000Z',
+      updatedAt: '2026-11-18T08:00:00.000Z',
+    ),
+    const SavingGoalModel(
+      id: 4,
+      userId: 1,
+      name: 'Khóa học tiếng Anh',
+      targetAmount: 12000000,
+      currentAmount: 8000000,
+      monthlyContribution: 2000000,
+      interestRate: 0.0,
+      targetDate: '2027-02-28',
+      status: 'ACTIVE',
+      createdAt: '2026-08-15T08:00:00.000Z',
+      updatedAt: '2026-11-10T08:00:00.000Z',
+    ),
+    const SavingGoalModel(
+      id: 5,
+      userId: 1,
+      name: 'Quỹ bảo hiểm sức khỏe',
+      targetAmount: 20000000,
+      currentAmount: 10000000,
+      monthlyContribution: 2500000,
+      interestRate: 4.5,
+      targetDate: '2027-08-01',
+      status: 'ACTIVE',
+      createdAt: '2026-07-20T08:00:00.000Z',
+      updatedAt: '2026-11-12T08:00:00.000Z',
+    ),
+    const SavingGoalModel(
+      id: 6,
+      userId: 1,
+      name: 'Mua xe máy mới',
+      targetAmount: 45000000,
+      currentAmount: 18000000,
+      monthlyContribution: 3500000,
+      interestRate: 5.0,
+      targetDate: '2027-10-15',
+      status: 'ACTIVE',
+      createdAt: '2026-07-01T08:00:00.000Z',
+      updatedAt: '2026-11-14T08:00:00.000Z',
+    ),
+    const SavingGoalModel(
+      id: 7,
+      userId: 1,
+      name: 'Đầu tư chứng chỉ quỹ',
+      targetAmount: 50000000,
+      currentAmount: 22000000,
+      monthlyContribution: 4000000,
+      interestRate: 7.0,
+      targetDate: '2027-12-01',
+      status: 'ACTIVE',
+      createdAt: '2026-06-15T08:00:00.000Z',
+      updatedAt: '2026-11-19T08:00:00.000Z',
+    ),
+    const SavingGoalModel(
+      id: 8,
+      userId: 1,
+      name: 'Sửa sang phòng làm việc',
+      targetAmount: 18000000,
+      currentAmount: 9000000,
+      monthlyContribution: 3000000,
+      interestRate: 2.5,
+      targetDate: '2027-03-20',
+      status: 'ACTIVE',
+      createdAt: '2026-09-01T08:00:00.000Z',
+      updatedAt: '2026-11-16T08:00:00.000Z',
+    ),
+    const SavingGoalModel(
+      id: 9,
+      userId: 1,
+      name: 'Quà Tết gia đình',
+      targetAmount: 10000000,
+      currentAmount: 7500000,
+      monthlyContribution: 2500000,
+      interestRate: 1.5,
+      targetDate: '2027-01-25',
+      status: 'ACTIVE',
+      createdAt: '2026-10-05T08:00:00.000Z',
+      updatedAt: '2026-11-21T08:00:00.000Z',
+    ),
+    const SavingGoalModel(
+      id: 10,
+      userId: 1,
+      name: 'Mua máy ảnh',
+      targetAmount: 25000000,
+      currentAmount: 5000000,
+      monthlyContribution: 2500000,
+      interestRate: 4.0,
+      targetDate: '2027-09-01',
+      status: 'ACTIVE',
+      createdAt: '2026-10-12T08:00:00.000Z',
+      updatedAt: '2026-11-22T08:00:00.000Z',
+    ),
+    const SavingGoalModel(
+      id: 11,
+      userId: 1,
+      name: 'Quỹ học tập nâng cao',
+      targetAmount: 24000000,
+      currentAmount: 12000000,
+      monthlyContribution: 3000000,
+      interestRate: 4.2,
+      targetDate: '2027-05-30',
+      status: 'ACTIVE',
+      createdAt: '2026-08-01T08:00:00.000Z',
+      updatedAt: '2026-11-23T08:00:00.000Z',
+    ),
+    const SavingGoalModel(
+      id: 12,
+      userId: 1,
+      name: 'Dự phòng bảo trì xe',
+      targetAmount: 8000000,
+      currentAmount: 4000000,
+      monthlyContribution: 1000000,
+      interestRate: 3.0,
+      targetDate: '2027-07-15',
+      status: 'ACTIVE',
+      createdAt: '2026-11-01T08:00:00.000Z',
+      updatedAt: '2026-11-24T08:00:00.000Z',
+    ),
   ];
 
-  int _nextId = 3;
+  int _nextId = 13;
+
+  List<SavingGoalModel> _filterByDate(int? month, int? year) {
+    if (month != null && year != null) {
+      final prefix = '$year-${month.toString().padLeft(2, '0')}';
+      return _savings.where((s) => s.createdAt.startsWith(prefix)).toList();
+    }
+    return List.from(_savings);
+  }
+
+  @override
+  Future<SavingPageResult> getSavingsPaged({
+    int page = 1,
+    int pageSize = 10,
+    int? month,
+    int? year,
+    String? token,
+  }) async {
+    await Future.delayed(delay);
+    final filtered = _filterByDate(month, year);
+    final effectivePage = page < 1 ? 1 : page;
+    final totalItems = filtered.length;
+    final totalPages = totalItems == 0 ? 1 : (totalItems / pageSize).ceil();
+    final start = (effectivePage - 1) * pageSize;
+
+    final items = start >= totalItems
+        ? <SavingGoalModel>[]
+        : filtered.sublist(start, (start + pageSize).clamp(0, totalItems));
+
+    return SavingPageResult(
+      items: items,
+      currentPage: effectivePage,
+      totalPages: totalPages,
+      totalItems: totalItems,
+      hasMore: effectivePage < totalPages,
+    );
+  }
 
   @override
   Future<List<SavingGoalModel>> getSavings({
@@ -47,12 +213,17 @@ class MockSavingService extends SavingService {
     int? year,
     String? token,
   }) async {
-    await Future.delayed(delay);
-    if (month != null && year != null) {
-      final prefix = '$year-${month.toString().padLeft(2, '0')}';
-      return _savings.where((s) => s.createdAt.startsWith(prefix)).toList();
+    if (page != null) {
+      final res = await getSavingsPaged(
+        page: page,
+        month: month,
+        year: year,
+        token: token,
+      );
+      return res.items;
     }
-    return List.from(_savings);
+    await Future.delayed(delay);
+    return _filterByDate(month, year);
   }
 
   @override

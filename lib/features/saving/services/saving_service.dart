@@ -1,6 +1,23 @@
 import '../../../core/network/api_client.dart';
 import '../models/saving_goal_model.dart';
 
+/// Kết quả phân trang cho danh sách mục tiêu tiết kiệm.
+class SavingPageResult {
+  final List<SavingGoalModel> items;
+  final int currentPage;
+  final int? totalPages;
+  final int? totalItems;
+  final bool hasMore;
+
+  const SavingPageResult({
+    required this.items,
+    required this.currentPage,
+    this.totalPages,
+    this.totalItems,
+    required this.hasMore,
+  });
+}
+
 /// Service gọi trực tiếp các API Quản lý mục tiêu tiết kiệm (/api/savings).
 class SavingService {
   final ApiClient _apiClient;
@@ -9,6 +26,73 @@ class SavingService {
       : _apiClient = apiClient ?? ApiClient();
 
   static const String _savingsPath = '/api/savings';
+
+  /// GET `/api/savings` hoặc `/api/savings?page=<page>&month=<m>&year=<y>`
+  Future<SavingPageResult> getSavingsPaged({
+    int page = 1,
+    int pageSize = 10,
+    int? month,
+    int? year,
+    String? token,
+  }) async {
+    final queryParams = <String, dynamic>{'page': page};
+    if (month != null && year != null) {
+      queryParams['month'] = month;
+      queryParams['year'] = year;
+    }
+
+    final response = await _apiClient.get(
+      _savingsPath,
+      queryParams: queryParams,
+      token: token,
+    );
+
+    final rawData = response['data'];
+    final items = rawData is List
+        ? rawData
+            .map((e) => SavingGoalModel.fromJson(e as Map<String, dynamic>))
+            .toList()
+        : <SavingGoalModel>[];
+
+    final pagination = response['pagination'] is Map<String, dynamic>
+        ? response['pagination'] as Map<String, dynamic>
+        : response;
+
+    final parsedPage = _toNullableInt(
+          pagination['current_page'] ?? pagination['page'],
+        ) ??
+        page;
+    final totalPages = _toNullableInt(
+      pagination['total_pages'] ?? pagination['totalPages'],
+    );
+    final totalItems = _toNullableInt(
+      pagination['total_items'] ?? pagination['total'],
+    );
+    final rawHasMore = pagination['has_more'] ?? pagination['hasMore'];
+
+    final bool hasMore;
+    if (rawHasMore is bool) {
+      hasMore = rawHasMore;
+    } else if (totalPages != null) {
+      hasMore = parsedPage < totalPages;
+    } else {
+      hasMore = items.length >= pageSize;
+    }
+
+    return SavingPageResult(
+      items: items,
+      currentPage: parsedPage,
+      totalPages: totalPages,
+      totalItems: totalItems,
+      hasMore: hasMore,
+    );
+  }
+
+  static int? _toNullableInt(dynamic value) {
+    if (value is int) return value;
+    if (value == null) return null;
+    return int.tryParse(value.toString());
+  }
 
   /// GET `/api/savings` hoặc `/api/savings?page=<page>&month=<m>&year=<y>`
   Future<List<SavingGoalModel>> getSavings({

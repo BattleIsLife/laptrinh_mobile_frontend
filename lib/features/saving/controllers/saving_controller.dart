@@ -9,8 +9,16 @@ class SavingController extends ChangeNotifier {
   final SavingService _service;
   final String? token;
 
+  static const int pageSize = 10;
+
   List<SavingGoalModel> savings = [];
   bool isLoading = false;
+  bool isLoadingMore = false;
+  bool hasMore = true;
+  int currentPage = 1;
+  int? totalPages;
+  int? totalItems;
+
   String? errorMessage;
   String? successMessage;
 
@@ -45,24 +53,66 @@ class SavingController extends ChangeNotifier {
     return val > 0;
   }
 
-  Future<void> fetchSavings({int? page}) async {
+  Future<void> fetchSavings({int page = 1}) async {
     isLoading = true;
+    isLoadingMore = false;
     errorMessage = null;
     notifyListeners();
 
     try {
-      savings = await _service.getSavings(
+      final result = await _service.getSavingsPaged(
         page: page,
+        pageSize: pageSize,
         month: filterMonth,
         year: filterYear,
         token: token,
       );
+      savings = result.items;
+      currentPage = result.currentPage;
+      totalPages = result.totalPages;
+      totalItems = result.totalItems;
+      hasMore = result.hasMore;
     } on ApiException catch (e) {
       errorMessage = e.message;
     } catch (e) {
       errorMessage = 'Không thể tải danh sách mục tiêu tiết kiệm.';
     } finally {
       isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Tải thêm mục tiêu tiết kiệm ở trang tiếp theo.
+  Future<void> loadMoreSavings() async {
+    if (isLoading || isLoadingMore || !hasMore) return;
+
+    isLoadingMore = true;
+    errorMessage = null;
+    notifyListeners();
+
+    final nextPage = currentPage + 1;
+    try {
+      final result = await _service.getSavingsPaged(
+        page: nextPage,
+        pageSize: pageSize,
+        month: filterMonth,
+        year: filterYear,
+        token: token,
+      );
+      final existingIds = savings.map((e) => e.id).toSet();
+      final newItems =
+          result.items.where((e) => !existingIds.contains(e.id)).toList();
+      savings = [...savings, ...newItems];
+      currentPage = result.currentPage;
+      totalPages = result.totalPages;
+      totalItems = result.totalItems;
+      hasMore = newItems.isEmpty ? false : result.hasMore;
+    } on ApiException catch (e) {
+      errorMessage = e.message;
+    } catch (e) {
+      errorMessage = 'Không thể tải thêm mục tiêu tiết kiệm.';
+    } finally {
+      isLoadingMore = false;
       notifyListeners();
     }
   }

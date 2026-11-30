@@ -13,9 +13,9 @@ void main() {
     );
   };
 
-  ApiClient.setAuthToken(
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk2MDM5NDgxLCJleHAiOjE3OTg2MzE0ODF9.JbyNUGiGEyoPB6xZRQXklwBNFLCbmkB71IuUDgcLHIM',
-  );
+  // ApiClient.setAuthToken(
+  //   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiaWF0IjoxNzk2MDY0NDMxLCJleHAiOjE3OTg2NTY0MzF9.fPQA8qnsYw3KryFkw3q3vnu4c5JO5jisz7JqkkPopyw',
+  // );
   runApp(const App());
 }
    

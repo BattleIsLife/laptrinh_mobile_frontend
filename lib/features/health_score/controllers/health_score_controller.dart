@@ -13,7 +13,10 @@ class HealthScoreController extends ChangeNotifier {
   int selectedYear;
 
   HealthScoreModel? data;
+  List<HealthRecommendation> recommendations = [];
   bool isLoading = false;
+  bool isReEvaluating = false;
+  bool showRecommendations = true;
   String? errorMessage;
 
   HealthScoreController({
@@ -31,11 +34,13 @@ class HealthScoreController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      data = await _service.getHealthScore(
+      final result = await _service.getHealthScore(
         month: selectedMonth,
         year: selectedYear,
         token: token,
       );
+      data = result;
+      recommendations = result.generateRecommendations();
     } on ApiException catch (e) {
       errorMessage = e.message;
     } catch (e) {
@@ -44,6 +49,44 @@ class HealthScoreController extends ChangeNotifier {
       isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// Đánh giá lại điểm sức khỏe tài chính và sinh lại khuyến nghị từ dữ liệu mới nhất.
+  Future<bool> reEvaluate() async {
+    if (isLoading || isReEvaluating) return false;
+
+    isReEvaluating = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      final result = await _service.getHealthScore(
+        month: selectedMonth,
+        year: selectedYear,
+        token: token,
+      );
+      data = result;
+      recommendations = result.generateRecommendations();
+      showRecommendations = true;
+      return true;
+    } on ApiException catch (e) {
+      errorMessage = e.message;
+      return false;
+    } catch (e) {
+      errorMessage = 'Không thể đánh giá lại điểm sức khỏe tài chính.';
+      return false;
+    } finally {
+      isReEvaluating = false;
+      notifyListeners();
+    }
+  }
+
+  /// Sinh lại danh sách khuyến nghị theo quy tắc API từ kết quả hiện tại.
+  void regenerateRecommendations() {
+    if (data == null) return;
+    recommendations = data!.generateRecommendations();
+    showRecommendations = true;
+    notifyListeners();
   }
 
   void changeMonthYear(int month, int year) {

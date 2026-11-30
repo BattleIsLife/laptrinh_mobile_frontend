@@ -17,6 +17,7 @@ class SavingsView extends StatefulWidget {
 
 class _SavingsViewState extends State<SavingsView> {
   late final SavingController _controller;
+  final ScrollController _scrollController = ScrollController();
   bool _ownsController = false;
 
   @override
@@ -29,11 +30,22 @@ class _SavingsViewState extends State<SavingsView> {
       _ownsController = true;
     }
 
+    _scrollController.addListener(_onScroll);
     _controller.fetchSavings();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 150) {
+      _controller.loadMoreSavings();
+    }
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     if (_ownsController) {
       _controller.dispose();
     }
@@ -278,6 +290,19 @@ class _SavingsViewState extends State<SavingsView> {
                           ),
                         ),
                       ),
+                    if (_controller.savings.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          _controller.totalPages != null
+                              ? 'Trang ${_controller.currentPage}/${_controller.totalPages} • Đang hiển thị ${_controller.savings.length} mục tiêu'
+                              : 'Trang ${_controller.currentPage} • Đang hiển thị ${_controller.savings.length} mục tiêu',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -285,7 +310,7 @@ class _SavingsViewState extends State<SavingsView> {
               // Danh sách mục tiêu tiết kiệm
               Expanded(
                 child: RefreshIndicator(
-                  onRefresh: _controller.fetchSavings,
+                  onRefresh: () => _controller.fetchSavings(),
                   child: _controller.savings.isEmpty
                       ? ListView(
                           children: [
@@ -299,9 +324,49 @@ class _SavingsViewState extends State<SavingsView> {
                           ],
                         )
                       : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          itemCount: _controller.savings.length,
+                          controller: _scrollController,
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 80),
+                          itemCount: _controller.savings.length + 1,
                           itemBuilder: (context, index) {
+                            if (index == _controller.savings.length) {
+                              if (_controller.isLoadingMore) {
+                                return const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 16),
+                                  child: Center(
+                                    child: CircularProgressIndicator(),
+                                  ),
+                                );
+                              }
+                              if (_controller.hasMore) {
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  child: Center(
+                                    child: OutlinedButton.icon(
+                                      onPressed: _controller.loadMoreSavings,
+                                      icon: const Icon(Icons.expand_more),
+                                      label: const Text('Tải thêm mục tiêu'),
+                                    ),
+                                  ),
+                                );
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    'Đã hiển thị tất cả ${_controller.savings.length} mục tiêu tiết kiệm',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.black54,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+
                             final goal = _controller.savings[index];
                             final percent = (goal.progress * 100).toInt();
 
