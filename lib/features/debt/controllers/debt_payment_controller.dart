@@ -8,6 +8,8 @@ import '../../../core/network/api_client.dart';
 class DebtPaymentController extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
+  bool _isLoadingUnpaid = false;
+  bool get isLoadingUnpaid => _isLoadingUnpaid;
 
   bool _isSaving = false;
   bool get isSaving => _isSaving;
@@ -16,6 +18,8 @@ class DebtPaymentController extends ChangeNotifier {
   List<Debt>? get debt => _debt;
   List<DebtPayment> _payment = [];
   List<DebtPayment> get payment => _payment;
+  List<DebtPayment> _unPayment = [];
+  List<DebtPayment> get unPayment => _unPayment;
 
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
@@ -41,6 +45,23 @@ class DebtPaymentController extends ChangeNotifier {
       _errorMessage = 'Không tải được danh sách kỳ thanh toán.';
     } finally {
       _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadUnpayment() async {
+    _isLoadingUnpaid = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      _unPayment = await _debtservice.getUnPayment();
+    } on ApiException catch (error) {
+      _errorMessage = error.message;
+    } catch (_) {
+      _errorMessage = 'Không tải được danh sách kỳ chưa thanh toán.';
+    } finally {
+      _isLoadingUnpaid = false;
       notifyListeners();
     }
   }

@@ -26,7 +26,7 @@ class _SelectPaymentPeriodViewState extends State<SelectPaymentPeriodView> {
   @override
   void initState() {
     super.initState();
-    widget.debtPaymentController.loadpayment();
+    widget.debtPaymentController.loadUnpayment();
   }
 
   void _onPeriodTap(DebtPayment payment) {
@@ -48,10 +48,10 @@ class _SelectPaymentPeriodViewState extends State<SelectPaymentPeriodView> {
       body: ListenableBuilder(
         listenable: widget.debtPaymentController,
         builder: (context, _) {
-          if (widget.debtPaymentController.isLoading) {
+          if (widget.debtPaymentController.isLoadingUnpaid) {
             return const Center(child: CircularProgressIndicator());
           }
-          final payments = widget.debtPaymentController.payment;
+          final payments = widget.debtPaymentController.unPayment;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -121,7 +121,7 @@ class _SelectPaymentPeriodViewState extends State<SelectPaymentPeriodView> {
                         ),
                       ),
                       Text(
-                        '75.000.000đ',
+                        '${widget.debt.remainingAmount}đ',
                         style: TextStyle(
                           fontSize: 32,
                           color: AppTheme.primaryDark,

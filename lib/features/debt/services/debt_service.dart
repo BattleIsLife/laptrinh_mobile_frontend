@@ -19,6 +19,7 @@ abstract class DebtService {
   Future<List<Debt>> getDebt();
   Future<List<DebtPayment>> getPayment();
   Future<Debt> getDebtById(String id);
+  Future<List<DebtPayment>> getUnPayment();
 
   Future<Debt> addDebt(Debt debt);
   Future<void> recordPayment({
@@ -74,6 +75,8 @@ class MockDebtService implements DebtService {
     _debt.add(debt);
     return debt;
   }
+
+  Future<List<DebtPayment>> getUnPayment() async => _debtpayments;
 
   @override
   Future<Debt> getDebtById(String id) async {
@@ -132,9 +135,24 @@ class HttpProfileService implements DebtService {
         .toList(); // Đóng gói kết quả thành List<Debt>
   }
 
+  @override
   Future<List<DebtPayment>> getPayment() async {
     final response = await _apiClient.get(
       ApiConfig.debtPaymentEndpoint,
+      token: _token,
+    );
+    final data = response['data'];
+    if (data is! List) return [];
+    return data
+        .whereType<Map<String, dynamic>>() // Lọc bỏ phần tử lỗi/null
+        .map((item) => DebtPayment.fromJson(item)) // Chuyển từng Map -> Debt
+        .toList();
+  }
+
+  @override
+  Future<List<DebtPayment>> getUnPayment() async {
+    final response = await _apiClient.get(
+      ApiConfig.debtUnPaymentEndpoint,
       token: _token,
     );
     final data = response['data'];

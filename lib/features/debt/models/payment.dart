@@ -38,15 +38,15 @@ class DebtPayment {
 
   factory DebtPayment.fromJson(Map<String, dynamic> json) {
     return DebtPayment(
-      id: json['id'],
-      debtId: json['debt_id'],
+      id: json['id'].toString(),
+      debtId: json['debt_id'].toString(),
       dueDate: DateTime.parse(json['due_date']),
       paymentDate: json['payment_date'] != null
           ? DateTime.parse(json['payment_date'])
           : null,
-      amountDue: (json['amount_due'] as num?)?.toDouble() ?? 0.0,
-      amountPaid: (json['amount_paid'] as num?)?.toDouble() ?? 0.0,
-      isLate: json['is_late'] as bool? ?? false,
+      amountDue: double.tryParse(json['amount_due'].toString()) ?? 0.0,
+      amountPaid: double.tryParse(json['amount_paid'].toString()) ?? 0.0,
+      isLate: json['is_late'] == true || json['is_late'] == 1,
       dayLate: json['day_late'] as int? ?? 0,
       status: json['status'] ?? 'unpaid',
       createdAt: DateTime.parse(json['created_at']),
