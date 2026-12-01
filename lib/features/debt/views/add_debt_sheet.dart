@@ -14,6 +14,7 @@ class AddDebtSheet extends StatefulWidget {
 class _AddDebtSheetState extends State<AddDebtSheet> {
   final _formKey = GlobalKey<FormState>(); //giúp gọi lệnh kiểm tra tất cả các ô nhập liệu mà ko cần kiểm tra từng ô
   DateTime _startDate = DateTime.now();
+  double? _estimatedMonthly;
   DateTime _endDate = DateTime(2050);
   final List<String> _bankOptions = [
     'VPBank',
@@ -25,7 +26,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
   String _selectedDebtType = 'CREDIT_CARD';
   final _totalAmountCtrl = TextEditingController(text: '100000000');
   final _remainingAmountCtrl = TextEditingController(text: '75000000');
-  final _monthlyPaymentCtrl = TextEditingController(text: '3500000');
+  final _monthlyPaymentCtrl = TextEditingController(text: '-');
   final _interestRateCtrl = TextEditingController(text: '12.5');
 
   bool get _hasValidDateRange =>
@@ -39,6 +40,38 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
     super.dispose();
   }
 
+  void _calculateMonthly() {
+    final remaining = double.tryParse(_remainingAmountCtrl.text) ?? 0;
+    if (remaining <= 0) {
+      setState(() {
+        _estimatedMonthly = null;
+        _monthlyPaymentCtrl.text = '—';
+      });
+      return;
+    }
+    final n =
+        (_endDate.year - _startDate.year) * 12 +
+        (_endDate.month - _startDate.month);
+    if (n <= 0) {
+      setState(() {
+        _estimatedMonthly = null;
+        _monthlyPaymentCtrl.text = '—';
+      });
+      return;
+    }
+    final rounded = double.parse((remaining / n).toStringAsFixed(2));
+    setState(() {
+      _estimatedMonthly = rounded;
+      _monthlyPaymentCtrl.text = rounded.toStringAsFixed(0);
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _remainingAmountCtrl.addListener(_calculateMonthly);
+  }
+
   void _submitForm() async {
     if (!_formKey.currentState!.validate()) return;
     if (!_hasValidDateRange) return;
@@ -50,7 +83,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
       debtType: _selectedDebtType,
       totalAmount: double.parse(_totalAmountCtrl.text),
       remainingAmount: double.parse(_remainingAmountCtrl.text),
-      monthlyPayment: double.parse(_monthlyPaymentCtrl.text),
+      monthlyPayment: _estimatedMonthly ?? 0,
       interestRate: double.parse(_interestRateCtrl.text),
       startDate: _startDate,
       endDate: _endDate,
@@ -334,29 +367,16 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _monthlyPaymentCtrl,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  readOnly: true,
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
                     suffixText: 'đ/th',
                     border: OutlineInputBorder(),
+                    filled: true, // ← thêm
+                    fillColor: const Color(0xFFF1F5F9),
                     errorText:
                         widget.debtController.fieldErrors['monthly_payment'],
                   ),
-                  onChanged: (_) {
-                    widget.debtController.clearFieldError('monthly_payment');
-                  },
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Vui lòng nhập số tiền trả hàng tháng';
-                    }
-                    if (double.tryParse(value) == null) {
-                      return 'Số tiền không hợp lệ';
-                    }
-                    if (double.parse(value) <= 0) {
-                      return 'Số tiền phải lớn hơn 0';
-                    }
-                    return null;
-                  },
                 ),
                 const SizedBox(height: 16),
                 const Text(
@@ -405,6 +425,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
                               setState(() {
                                 _startDate = newDate; // Cập nhật lại ngày bắt đầu khi người dùng chọn xong
                               });
+                              _calculateMonthly();
                             },
                           );
                         },
@@ -422,6 +443,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
                               setState(() {
                                 _endDate = newDate;
                               });
+                              _calculateMonthly();
                             },
                           );
                         },

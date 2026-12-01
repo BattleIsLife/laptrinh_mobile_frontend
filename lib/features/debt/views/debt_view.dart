@@ -45,6 +45,22 @@ class _DebtViewState extends State<DebtView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Quản lý khoản nợ')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => AddDebtSheet(debtController: _debtController),
+            ),
+          );
+        },
+        backgroundColor: const Color(0xFF2563EB),
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text(
+          'Thêm khoản nợ',
+          style: TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
       body: ListenableBuilder(
         listenable: _debtController,
         builder: (context, _) {
