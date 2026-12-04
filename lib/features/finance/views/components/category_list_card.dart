@@ -7,6 +7,7 @@ import '../../../saving/views/savings_view.dart';
 import '../../../asset/views/assets_view.dart';
 import '../../../credit_account/views/credit_accounts_view.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../models/finance.dart';
 
 class CategoryItem {
   final IconData icon;
@@ -30,7 +31,8 @@ class CategoryItem {
 }
 
 class CategoryListCard extends StatelessWidget {
-  const CategoryListCard({super.key});
+  final Finance finance;
+  const CategoryListCard({super.key, required this.finance});
   List<CategoryItem> _buildItems(BuildContext context) {
     return [
       CategoryItem(
@@ -38,7 +40,7 @@ class CategoryListCard extends StatelessWidget {
         iconBgColor: const Color(0xFFE8F5E9),
         label: 'Thu nhập',
         badge: '2 nguồn',
-        amount: '25.000.000 đ',
+        amount: '${finance.total_income} đ',
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const IncomeListView()),
@@ -48,7 +50,7 @@ class CategoryListCard extends StatelessWidget {
         icon: Icons.shopping_cart_outlined,
         iconBgColor: const Color(0xFFFFF3E0),
         label: 'Chi tiêu',
-        amount: '17.000.000 đ',
+        amount: '${finance.total_expense} đ',
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const ExpenseListView()),
@@ -58,8 +60,8 @@ class CategoryListCard extends StatelessWidget {
         icon: Icons.credit_card_outlined,
         iconBgColor: const Color(0xFFFFEBEE),
         label: 'Khoản',
-        badge: '2 đang hoạt động',
-        amount: '125.000.000 đ',
+        badge: '${finance.debt_active} khoản',
+        amount: '',
         amountColor: Colors.red,
         onTap: () => Navigator.push(
           context,
@@ -70,7 +72,7 @@ class CategoryListCard extends StatelessWidget {
         icon: Icons.savings_outlined,
         iconBgColor: const Color(0xFFE3F2FD),
         label: 'Tiết kiệm',
-        amount: '45.000.000 đ',
+        amount: '${finance.total_saving} đ',
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const SavingsView()),
@@ -80,8 +82,8 @@ class CategoryListCard extends StatelessWidget {
         icon: Icons.inventory_2_outlined,
         iconBgColor: const Color(0xFFF3E5F5),
         label: 'Tài sản',
-        badge: '3 danh mục',
-        amount: '350.000.000 đ',
+        badge: '${finance.asset} loại',
+        amount: '${finance.total_asset} đ',
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const AssetsView()),

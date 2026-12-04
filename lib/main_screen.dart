@@ -8,6 +8,7 @@ import 'features/health_score/views/health_score_view.dart';
 import 'features/profile/views/profile_view.dart';
 import 'features/health_score/controllers/health_score_controller.dart';
 import 'features/profile/controllers/profile_controller.dart';
+import 'features/finance/controllers/finance_controller.dart';
 
 class MainScreen extends StatefulWidget {
   final String token;
@@ -21,6 +22,7 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   late final HealthScoreController _healthScoreController;
   late final ProfileController _profileController;
+  late final FinanceController _financeController;
   late final List<Widget> _pages;
 
   int _currentIndex = 0;
@@ -31,10 +33,10 @@ class _MainScreenState extends State<MainScreen> {
 
     _healthScoreController = HealthScoreController(token: widget.token);
     _profileController = ProfileController(token: widget.token);
-
+    _financeController = FinanceController(token: widget.token);
     _pages = [
       const HomepageView(), // 0 - Tổng quan
-      const FinanceView(), // 1 - Tài chính
+      FinanceView(financeController: _financeController), // 1 - Tài chính
       CreditScoreView(), // 2 - Tín dụng
       HealthScoreView(controller: _healthScoreController), // 3 - Sức khỏe
       ProfileView(profileController: _profileController), // 4 - Cá nhân

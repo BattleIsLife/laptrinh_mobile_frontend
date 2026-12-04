@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../models/finance.dart';
 
 class MonthlySummaryCard extends StatelessWidget {
-  const MonthlySummaryCard({super.key});
+  final Finance finance;
+  const MonthlySummaryCard({super.key, required this.finance});
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -76,7 +78,7 @@ class MonthlySummaryCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '+8.000.000 đ',
+                '${finance.net_cash_flow} đ',
                 style: TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
@@ -131,7 +133,7 @@ class MonthlySummaryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '25.000.000 đ',
+                      '${finance.total_income} đ',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -162,8 +164,8 @@ class MonthlySummaryCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      '17.000.000 đ',
+                    Text(
+                      '${finance.total_expense} đ',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -203,8 +205,8 @@ class MonthlySummaryCard extends StatelessWidget {
                         'Tổng dư nợ cần theo dõi',
                         style: TextStyle(fontSize: 10, color: Colors.red),
                       ),
-                      const Text(
-                        '125.000.000 đ',
+                      Text(
+                        '${finance.total_remaining_amount} đ',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,

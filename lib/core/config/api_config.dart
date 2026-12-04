@@ -30,6 +30,9 @@ class ApiConfig {
   //DebtsUnPayment endpoints
   static const String debtUnPaymentEndpoint = '/api/debt-payments/unpaid';
 
+  // fiance endpoints
+  static const String financeEndpoint = '/api/financial/data';
+
   /// Network timeout configurations
   static const Duration connectTimeout = Duration(seconds: 10);
   static const Duration receiveTimeout = Duration(seconds: 10);

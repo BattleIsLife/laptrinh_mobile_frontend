@@ -3,19 +3,20 @@ import 'package:flutter/material.dart';
 import 'components/monthly_summary_card.dart';
 import 'components/category_list_card.dart';
 import 'components/policy.dart';
+import '../controllers/finance_controller.dart';
 
 class FinanceView extends StatefulWidget {
-  const FinanceView({super.key});
+  final FinanceController financeController;
+  const FinanceView({super.key, required this.financeController});
   @override
   State<FinanceView> createState() => _FinanceViewState();
 }
 
 class _FinanceViewState extends State<FinanceView> {
-  bool _isLoading = false;
-  String? _errorMessage;
   @override
   void initState() {
     super.initState();
+    widget.financeController.loadfinance();
   }
 
   @override
@@ -38,22 +39,31 @@ class _FinanceViewState extends State<FinanceView> {
           ),
         ],
       ),
-      body: _buildBody(),
+      body: ListenableBuilder(
+        listenable: widget.financeController,
+        builder: (context, child) {
+          return _buildBody();
+        },
+      ),
     );
   }
 
   Widget _buildBody() {
-    if (_isLoading) {
+    if (widget.financeController.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
-    return const SingleChildScrollView(
+    final finance = widget.financeController.finance;
+    if (finance == null) {
+      return const Center(child: Text('Không có dữ liệu tài chính'));
+    }
+    return SingleChildScrollView(
       child: Column(
         children: [
-          const SizedBox(height: 8),
-          MonthlySummaryCard(),
-          const SizedBox(height: 8),
-          CategoryListCard(),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
+          MonthlySummaryCard(finance: finance),
+          SizedBox(height: 8),
+          CategoryListCard(finance: finance),
+          SizedBox(height: 8),
           Policy(),
         ],
       ),
