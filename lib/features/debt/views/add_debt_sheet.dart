@@ -40,29 +40,61 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
     super.dispose();
   }
 
+  String formatVnd(double amount) {
+    return amount.round().toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+  }
+
+  int _countInstallments() {
+    final start = DateUtils.dateOnly(_startDate);
+    final end = DateUtils.dateOnly(_endDate);
+    if (!end.isAfter(start)) return 0;
+
+    final dueDay = start.day;
+    int year = start.year;
+    int month =
+        start.month + 2; // Khớp với backend hiện tại (getUTCMonth() + 2)
+    int count = 0;
+
+    while (true) {
+      if (month > 12) {
+        year += (month - 1) ~/ 12;
+        month = (month - 1) % 12 + 1;
+      }
+      final lastDay = DateUtils.getDaysInMonth(year, month);
+      final dueDate = DateTime(
+        year,
+        month,
+        dueDay > lastDay ? lastDay : dueDay,
+      );
+
+      if (dueDate.isAfter(end)) break;
+      count++;
+      month++;
+    }
+    return count;
+  }
+
   void _calculateMonthly() {
     final remaining = double.tryParse(_remainingAmountCtrl.text) ?? 0;
-    if (remaining <= 0) {
+    final n = _countInstallments();
+    if (remaining <= 0 || n <= 0) {
       setState(() {
         _estimatedMonthly = null;
         _monthlyPaymentCtrl.text = '—';
       });
       return;
     }
-    final n =
-        (_endDate.year - _startDate.year) * 12 +
-        (_endDate.month - _startDate.month);
-    if (n <= 0) {
-      setState(() {
-        _estimatedMonthly = null;
-        _monthlyPaymentCtrl.text = '—';
-      });
-      return;
-    }
-    final rounded = double.parse((remaining / n).toStringAsFixed(2));
+
+    final remainingMinor = (remaining * 100).round();
+    final baseMinor = remainingMinor ~/ n;
+    final rounded = baseMinor / 100.0;
+
     setState(() {
       _estimatedMonthly = rounded;
-      _monthlyPaymentCtrl.text = rounded.toStringAsFixed(0);
+      _monthlyPaymentCtrl.text = formatVnd(rounded);
     });
   }
 
@@ -70,11 +102,12 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
   void initState() {
     super.initState();
     _remainingAmountCtrl.addListener(_calculateMonthly);
+    _calculateMonthly();
   }
 
   void _submitForm() async {
     if (!_formKey.currentState!.validate()) return;
-    if (!_hasValidDateRange) return;
+    if (!_hasValidDateRange || _countInstallments() <= 0) return;
 
     final debt = Debt(
       id: '', // backend tự sinh

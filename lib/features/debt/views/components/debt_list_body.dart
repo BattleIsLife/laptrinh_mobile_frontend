@@ -8,6 +8,12 @@ class DebtListBody extends StatelessWidget {
   final List<Debt> debts;
   final ValueChanged<Debt> onDebtTap;
   const DebtListBody({super.key, required this.onDebtTap, required this.debts});
+  String formatVnd(double amount) {
+    return amount.round().toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -214,7 +220,7 @@ class DebtListBody extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${debt.monthlyPayment} đ',
+                        '${formatVnd(debt.monthlyPayment)} đ',
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,

@@ -18,6 +18,7 @@ class DebtDetailView extends StatefulWidget {
     required this.debtController,
     required this.debtPaymentController,
   });
+
   @override
   State<DebtDetailView> createState() => _DebtDetailViewState();
 }
@@ -29,6 +30,13 @@ class _DebtDetailViewState extends State<DebtDetailView> {
   void initState() {
     super.initState();
     widget.debtController.loadDebtDetail(widget.debtId);
+  }
+
+  String formatVnd(double amount) {
+    return amount.round().toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
   }
 
   @override
@@ -307,7 +315,7 @@ class _DebtDetailViewState extends State<DebtDetailView> {
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    '${debt.monthlyPayment} đ',
+                                    '${formatVnd(debt.monthlyPayment)} đ',
                                     style: const TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.bold,
