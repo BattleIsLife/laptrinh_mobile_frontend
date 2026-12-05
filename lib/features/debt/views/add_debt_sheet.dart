@@ -40,6 +40,13 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
     super.dispose();
   }
 
+  String formatVnd(double amount) {
+    return amount.round().toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+  }
+
   int _countInstallments() {
     final start = DateUtils.dateOnly(_startDate);
     final end = DateUtils.dateOnly(_endDate);
@@ -87,7 +94,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
 
     setState(() {
       _estimatedMonthly = rounded;
-      _monthlyPaymentCtrl.text = rounded.toStringAsFixed(0);
+      _monthlyPaymentCtrl.text = formatVnd(rounded);
     });
   }
 

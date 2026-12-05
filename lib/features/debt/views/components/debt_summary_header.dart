@@ -15,6 +15,13 @@ class DebtSummaryHeader extends StatelessWidget {
     required this.debts,
     required this.debtController,
   });
+  String formatVnd(double amount) {
+    return amount.round().toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -204,7 +211,7 @@ class DebtSummaryHeader extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${debtController.totalMonthlyPayment}đ',
+                                  '${formatVnd(debtController.totalMonthlyPayment)}đ',
                                   style: const TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.bold,
