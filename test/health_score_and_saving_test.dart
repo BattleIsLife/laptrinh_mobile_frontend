@@ -55,20 +55,59 @@ void main() {
       );
     });
 
-    test('HealthScoreController reEvaluate updates data and recommendations', () async {
+    test('parses score_breakdown and data wrapper from API response', () {
+      final detail = HealthScoreModel.fromJson({
+        'status': 'success',
+        'data': {
+          'id': 5,
+          'score': 80,
+          'risk_level': 'LOW',
+          'priority': 'LOW',
+          'title': 'Tình hình chấm điểm sức khỏe tài chính ngày 05-12-2026 - Ổn định',
+          'content': 'Điểm sức khỏe tài chính của bạn đạt 80/100.',
+          'calculated_at': '2026-12-05T10:10:07.000Z',
+          'score_breakdown': {
+            'dti': {'result': 18.57, 'message': 'DTI tốt'},
+            'saving_rate': {'result': 0.72, 'message': 'Tiết kiệm thấp'},
+            'cashflow_recent': {
+              'result': [25050000, 17600000, 20700000],
+              'message': 'Dòng tiền ổn định',
+            },
+            'emergency_fund_months': {'result': 47.24, 'message': 'Quỹ dự phòng tốt'},
+          },
+        },
+      });
+
+      expect(detail.id, 5);
+      expect(detail.healthScore, 80);
+      expect(detail.title, contains('Ổn định'));
+      expect(detail.message, 'Điểm sức khỏe tài chính của bạn đạt 80/100.');
+      expect(detail.dti.result, 18.57);
+      expect(detail.savingRate.result, 0.72);
+      expect(detail.emergencyFundMonths.result, 47.24);
+      expect(detail.cashflowRecent.result.length, 3);
+    });
+
+    test('HealthScoreController loads history, switches record, and reEvaluates', () async {
       final controller = HealthScoreController(
         service: MockHealthScoreService(delay: Duration.zero),
-        initialMonth: 2,
-        initialYear: 2026,
       );
 
       await controller.fetchHealthScore();
-      expect(controller.data?.healthScore, 65.0);
+      expect(controller.history.length, 3);
+      expect(controller.selectedHistoryId, 5);
+      expect(controller.data?.healthScore, 79.5);
       expect(controller.recommendations.length, 4);
+
+      await controller.selectHistoryItem(3);
+      expect(controller.selectedHistoryId, 3);
+      expect(controller.data?.healthScore, 30.0);
 
       final ok = await controller.reEvaluate();
       expect(ok, isTrue);
       expect(controller.isReEvaluating, isFalse);
+      expect(controller.history.length, 4);
+      expect(controller.data?.healthScore, 84.5);
       expect(controller.recommendations.length, 4);
     });
   });
@@ -93,11 +132,9 @@ void main() {
   });
 
   group('Widget tests', () {
-    testWidgets('HealthScoreView renders re-evaluate and recommendations', (tester) async {
+    testWidgets('HealthScoreView renders history, general & individual recommendations', (tester) async {
       final controller = HealthScoreController(
         service: MockHealthScoreService(delay: Duration.zero),
-        initialMonth: 1,
-        initialYear: 2026,
       );
 
       await tester.pumpWidget(
@@ -105,8 +142,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('Lịch sử đánh giá'), findsOneWidget);
+      expect(find.text('KHUYẾN NGHỊ CHUNG'), findsOneWidget);
+      expect(find.text('CHỈ SỐ THÀNH PHẦN (THEO ĐỘ ƯU TIÊN)'), findsOneWidget);
       expect(find.text('Đánh giá lại'), findsWidgets);
-      expect(find.text('Sinh khuyến nghị'), findsNothing);
 
       await tester.tap(find.text('Đánh giá lại').first);
       await tester.pumpAndSettle();
@@ -116,11 +155,11 @@ void main() {
       );
 
       await tester.scrollUntilVisible(
-        find.text('KHUYẾN NGHỊ TÀI CHÍNH'),
+        find.text('KHUYẾN NGHỊ TÀI CHÍNH RIÊNG'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('KHUYẾN NGHỊ TÀI CHÍNH'), findsOneWidget);
+      expect(find.text('KHUYẾN NGHỊ TÀI CHÍNH RIÊNG'), findsOneWidget);
     });
 
     testWidgets('SavingsView renders pagination footer and loads more on tap', (tester) async {

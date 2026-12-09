@@ -113,7 +113,7 @@ extension HealthRecommendationPriorityX on HealthRecommendationPriority {
   }
 }
 
-/// Khuyến nghị tài chính được sinh theo mã rule trong tài liệu API.
+/// Khuyến nghị tài chính cho từng chỉ số.
 class HealthRecommendation {
   final String ruleCode;
   final String category;
@@ -130,18 +130,89 @@ class HealthRecommendation {
   });
 }
 
-/// Model tổng hợp kết quả từ API GET /api/health_score.
+/// Một bản ghi tóm tắt trong lịch sử chấm điểm sức khỏe tài chính
+/// từ API GET `/api/users/health_score`.
+class HealthScoreHistoryItem {
+  final int id;
+  final int userId;
+  final double? score;
+  final String? riskLevel;
+  final String? priority;
+  final double? savingsScore;
+  final double? debtScore;
+  final double? cashflowScore;
+  final double? stabilityScore;
+  final DateTime? calculatedAt;
+
+  const HealthScoreHistoryItem({
+    required this.id,
+    required this.userId,
+    this.score,
+    this.riskLevel,
+    this.priority,
+    this.savingsScore,
+    this.debtScore,
+    this.cashflowScore,
+    this.stabilityScore,
+    this.calculatedAt,
+  });
+
+  factory HealthScoreHistoryItem.fromJson(Map<String, dynamic> json) {
+    return HealthScoreHistoryItem(
+      id: (json['id'] is num)
+          ? (json['id'] as num).toInt()
+          : int.tryParse(json['id']?.toString() ?? '') ?? 0,
+      userId: (json['user_id'] is num)
+          ? (json['user_id'] as num).toInt()
+          : int.tryParse(json['user_id']?.toString() ?? '') ?? 0,
+      score: HealthMetricModel._toNullableDouble(json['score']),
+      riskLevel: json['risk_level']?.toString(),
+      priority: json['priority']?.toString(),
+      savingsScore: HealthMetricModel._toNullableDouble(json['savings_score']),
+      debtScore: HealthMetricModel._toNullableDouble(json['debt_score']),
+      cashflowScore: HealthMetricModel._toNullableDouble(json['cashflow_score']),
+      stabilityScore:
+          HealthMetricModel._toNullableDouble(json['stability_score']),
+      calculatedAt: DateTime.tryParse(json['calculated_at']?.toString() ?? ''),
+    );
+  }
+
+  String get formattedDate {
+    final dt = calculatedAt?.toLocal();
+    if (dt == null) return 'Không rõ thời gian';
+    final d = dt.day.toString().padLeft(2, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final y = dt.year.toString();
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '$d/$m/$y $hh:$mm';
+  }
+
+  String get scoreStatusLabel => HealthScoreModel.statusLabelForScore(score);
+}
+
+/// Model tổng hợp kết quả từ API POST/GET `/api/users/health_score`.
 class HealthScoreModel {
+  final int? id;
   final double? healthScore;
+  final String title;
   final String message;
+  final String? riskLevel;
+  final String? priorityLevel;
+  final DateTime? calculatedAt;
   final HealthMetricModel dti;
   final HealthMetricModel savingRate;
   final HealthMetricModel emergencyFundMonths;
   final CashflowMetricModel cashflowRecent;
 
   const HealthScoreModel({
+    this.id,
     this.healthScore,
+    this.title = '',
     required this.message,
+    this.riskLevel,
+    this.priorityLevel,
+    this.calculatedAt,
     required this.dti,
     required this.savingRate,
     required this.emergencyFundMonths,
@@ -149,21 +220,55 @@ class HealthScoreModel {
   });
 
   factory HealthScoreModel.fromJson(Map<String, dynamic> json) {
-    final recommendation = json['recommendation']?.toString() ?? '';
-    final rawMessage = json['message']?.toString() ?? '';
+    final rawData = json['data'];
+    final Map<String, dynamic> payload =
+        rawData is Map<String, dynamic> ? rawData : json;
+
+    final rawBreakdown = payload['score_breakdown'];
+    final Map<String, dynamic>? breakdown =
+        rawBreakdown is Map<String, dynamic> ? rawBreakdown : null;
+
+    final content = payload['content']?.toString().trim() ?? '';
+    final recommendation = payload['recommendation']?.toString().trim() ?? '';
+    final rawMessage = payload['message']?.toString().trim() ?? '';
+    final resolvedMessage = content.isNotEmpty
+        ? content
+        : (recommendation.isNotEmpty ? recommendation : rawMessage);
+
     return HealthScoreModel(
-      healthScore: HealthMetricModel._toNullableDouble(json['health_score']),
-      message: recommendation.isNotEmpty ? recommendation : rawMessage,
-      dti: HealthMetricModel.fromJson(json['dti']),
-      savingRate: HealthMetricModel.fromJson(json['saving_rate']),
-      emergencyFundMonths: HealthMetricModel.fromJson(
-        json['emergency_fund_months'],
+      id: (payload['id'] is num)
+          ? (payload['id'] as num).toInt()
+          : int.tryParse(payload['id']?.toString() ?? ''),
+      healthScore: HealthMetricModel._toNullableDouble(
+        payload['score'] ?? payload['health_score'],
       ),
-      cashflowRecent: CashflowMetricModel.fromJson(json['cashflow_recent']),
+      title: payload['title']?.toString().trim() ?? '',
+      message: resolvedMessage,
+      riskLevel: (payload['risk_level'] ?? payload['risk'])?.toString(),
+      priorityLevel:
+          (payload['priority'] ?? payload['prority'])?.toString(),
+      calculatedAt:
+          DateTime.tryParse(payload['calculated_at']?.toString() ?? ''),
+      dti: HealthMetricModel.fromJson(
+        breakdown != null ? breakdown['dti'] : payload['dti'],
+      ),
+      savingRate: HealthMetricModel.fromJson(
+        breakdown != null ? breakdown['saving_rate'] : payload['saving_rate'],
+      ),
+      emergencyFundMonths: HealthMetricModel.fromJson(
+        breakdown != null
+            ? breakdown['emergency_fund_months']
+            : payload['emergency_fund_months'],
+      ),
+      cashflowRecent: CashflowMetricModel.fromJson(
+        breakdown != null
+            ? breakdown['cashflow_recent']
+            : payload['cashflow_recent'],
+      ),
     );
   }
 
-  /// Đánh giá chỉ số DTI theo mục 3 & 4.1 trong tài liệu API.
+  /// Đánh giá chỉ số DTI
   HealthRecommendation evaluateDti() {
     final val = dti.result;
     final String ruleCode;
@@ -218,7 +323,7 @@ class HealthScoreModel {
     );
   }
 
-  /// Đánh giá chỉ số Saving Rate theo mục 3 & 4.2 trong tài liệu API.
+  /// Đánh giá chỉ số Saving Rate theo mục 3 & 4.2
   HealthRecommendation evaluateSavingRate() {
     final val = savingRate.result;
     final String ruleCode;
@@ -275,7 +380,7 @@ class HealthScoreModel {
     );
   }
 
-  /// Đánh giá chỉ số Cashflow 3 tháng gần nhất theo mục 3 & 4.3 trong tài liệu API.
+  /// Đánh giá chỉ số Cashflow 3 tháng gần nhất
   HealthRecommendation evaluateCashflow() {
     final values = cashflowRecent.result;
     final hasEnoughData =
@@ -332,7 +437,7 @@ class HealthScoreModel {
     );
   }
 
-  /// Đánh giá Quỹ dự phòng khẩn cấp theo mục 3 & 4.4 trong tài liệu API.
+  /// Đánh giá Quỹ dự phòng khẩn cấp
   HealthRecommendation evaluateEmergencyFund() {
     final val = emergencyFundMonths.result;
     final String ruleCode;
@@ -389,7 +494,7 @@ class HealthScoreModel {
     );
   }
 
-  /// Sinh danh sách khuyến nghị theo quy tắc API, sắp xếp theo mức độ ưu tiên.
+  /// Sinh danh sách khuyến nghị từng chỉ số theo quy tắc API, sắp xếp theo mức độ ưu tiên.
   List<HealthRecommendation> generateRecommendations() {
     final list = [
       evaluateDti(),
@@ -401,12 +506,55 @@ class HealthScoreModel {
     return list;
   }
 
-  String get scoreStatusLabel {
+  /// Mức độ ưu tiên của khuyến nghị tổng hợp (mục 4.5).
+  HealthRecommendationPriority get generalPriority {
+    final raw = (priorityLevel ?? riskLevel)?.toUpperCase();
+    if (raw == 'HIGH') return HealthRecommendationPriority.high;
+    if (raw == 'MEDIUM') return HealthRecommendationPriority.medium;
+    if (raw == 'LOW') return HealthRecommendationPriority.low;
+
+    final score = healthScore;
+    if (score == null) return HealthRecommendationPriority.info;
+    if (score >= 66) return HealthRecommendationPriority.low;
+    if (score >= 33) return HealthRecommendationPriority.medium;
+    return HealthRecommendationPriority.high;
+  }
+
+  /// Tiêu đề cho khuyến nghị tổng hợp.
+  String get generalRecommendationTitle {
+    if (title.isNotEmpty) return title;
+    return 'Đánh giá tổng hợp - $scoreStatusLabel';
+  }
+
+  /// Nội dung khuyến nghị tổng hợp (fallback theo mục 4.5 nếu API không trả về).
+  String get generalRecommendationContent {
+    if (message.isNotEmpty) return message;
     final score = healthScore;
     if (score == null) return 'Thiếu dữ liệu tính toán';
-    if (score >= 80) return 'Sức khỏe tài chính Rất tốt';
-    if (score >= 60) return 'Sức khỏe tài chính Khá ổn';
-    if (score >= 40) return 'Cần cân đối lại tài chính';
-    return 'Cảnh báo: Sức khỏe tài chính yếu';
+    final scoreText = score.toStringAsFixed(0);
+    if (score >= 80) {
+      return 'Điểm sức khỏe tài chính của bạn đạt $scoreText/100, ở mức rất tốt (rủi ro thấp). Các chỉ số về nợ, tiết kiệm, dòng tiền và quỹ dự phòng đang được kiểm soát hiệu quả.';
+    }
+    if (score >= 66) {
+      return 'Điểm sức khỏe tài chính của bạn đạt $scoreText/100, ở mức ổn định (rủi ro thấp). Nhìn chung tình hình tài chính đang đi đúng hướng, tuy nhiên bạn vẫn có thể rà soát thêm các chỉ số thành phần để tối ưu tỷ lệ tiết kiệm và quỹ dự phòng.';
+    }
+    if (score >= 50) {
+      return 'Điểm sức khỏe tài chính của bạn đạt $scoreText/100, ở mức trung bình (rủi ro trung bình). Hãy ưu tiên cân đối chi tiêu, duy trì dòng tiền dương và từng bước gia tăng quỹ dự phòng.';
+    }
+    if (score >= 33) {
+      return 'Điểm sức khỏe tài chính của bạn đạt $scoreText/100, ở mức dưới trung bình (rủi ro trung bình). Hãy rà soát lại các khoản chi không thiết yếu và lập kế hoạch cải thiện tỷ lệ tiết kiệm.';
+    }
+    return 'Điểm sức khỏe tài chính của bạn đạt $scoreText/100, đang ở mức cảnh báo (rủi ro cao). Hãy ưu tiên cắt giảm chi tiêu không thiết yếu, hạn chế phát sinh thêm nợ và tập trung ổn định dòng tiền hàng tháng.';
+  }
+
+  String get scoreStatusLabel => statusLabelForScore(healthScore);
+
+  static String statusLabelForScore(double? score) {
+    if (score == null) return 'Thiếu dữ liệu tính toán';
+    if (score >= 80) return 'Rất tốt';
+    if (score >= 66) return 'Ổn định';
+    if (score >= 50) return 'Trung bình';
+    if (score >= 33) return 'Cần chú ý';
+    return 'Cảnh báo';
   }
 }

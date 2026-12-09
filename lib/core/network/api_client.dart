@@ -297,7 +297,7 @@ class ApiClient {
     } on http.ClientException {
       throw NetworkException();
     } on TimeoutException {
-      throw RequestTimeoutException();  
+      throw RequestTimeoutException();
     } on FormatException {
       throw ApiException('Phản hồi từ máy chủ không đúng định dạng JSON.');
     }
