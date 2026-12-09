@@ -401,46 +401,44 @@ class _HealthScoreViewState extends State<HealthScoreView> {
         ? '${model.healthScore!.toStringAsFixed(0)} / 100'
         : 'N/A';
 
-    // Sắp xếp 4 thuộc tính theo độ ưu tiên (Cao -> Trung bình -> Thấp -> Thông tin -> Tích cực)
+    // Thứ tự ưu tiên các chỉ số thành phần:
+    // 1. Quỹ dự phòng -> 2. DTI -> 3. Dòng tiền -> 4. Tỷ lệ tiết kiệm.
     final metricItems = <_MetricDisplayItem>[
-      _MetricDisplayItem(
-        icon: Icons.credit_score,
-        color: Colors.indigo,
-        title: 'Tỷ lệ trả nợ / Thu nhập (DTI)',
-        valueText: model.dti.result != null
-            ? '${model.dti.result!.toStringAsFixed(1)}%'
-            : 'N/A (Thiếu dữ liệu)',
-        evaluation: model.evaluateDti(),
-      ),
-      _MetricDisplayItem(
-        icon: Icons.savings,
-        color: Colors.teal,
-        title: 'Tỷ lệ tiết kiệm (Saving Rate)',
-        valueText: model.savingRate.result != null
-            ? '${model.savingRate.result!.toStringAsFixed(1)}%'
-            : 'N/A (Thiếu dữ liệu)',
-        evaluation: model.evaluateSavingRate(),
-      ),
       _MetricDisplayItem(
         icon: Icons.shield,
         color: Colors.orange,
-        title: 'Quỹ dự phòng khẩn cấp',
+        title: '1. Quỹ dự phòng khẩn cấp',
         valueText: model.emergencyFundMonths.result != null
             ? '${model.emergencyFundMonths.result!.toStringAsFixed(1)} tháng'
             : 'N/A (Thiếu dữ liệu)',
         evaluation: model.evaluateEmergencyFund(),
       ),
       _MetricDisplayItem(
+        icon: Icons.credit_score,
+        color: Colors.indigo,
+        title: '2. Tỷ lệ trả nợ / Thu nhập (DTI)',
+        valueText: model.dti.result != null
+            ? '${model.dti.result!.toStringAsFixed(1)}%'
+            : 'N/A (Thiếu dữ liệu)',
+        evaluation: model.evaluateDti(),
+      ),
+      _MetricDisplayItem(
         icon: Icons.show_chart,
         color: Colors.blue,
-        title: 'Dòng tiền 3 tháng gần nhất',
+        title: '3. Dòng tiền 3 tháng gần nhất',
         valueText: _formatCashflowList(model.cashflowRecent.result),
         evaluation: model.evaluateCashflow(),
       ),
-    ]..sort(
-        (a, b) => a.evaluation.priority.sortOrder
-            .compareTo(b.evaluation.priority.sortOrder),
-      );
+      _MetricDisplayItem(
+        icon: Icons.savings,
+        color: Colors.teal,
+        title: '4. Tỷ lệ tiết kiệm (Saving Rate)',
+        valueText: model.savingRate.result != null
+            ? '${model.savingRate.result!.toStringAsFixed(1)}%'
+            : 'N/A (Thiếu dữ liệu)',
+        evaluation: model.evaluateSavingRate(),
+      ),
+    ];
 
     final recommendations = _controller.recommendations.isNotEmpty
         ? _controller.recommendations
@@ -524,7 +522,7 @@ class _HealthScoreViewState extends State<HealthScoreView> {
 
         // 4 Thuộc tính / Chỉ số thành phần (sắp xếp theo độ ưu tiên)
         const Text(
-          'CHỈ SỐ THÀNH PHẦN (THEO ĐỘ ƯU TIÊN)',
+          'CHỈ SỐ THÀNH PHẦN',
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,

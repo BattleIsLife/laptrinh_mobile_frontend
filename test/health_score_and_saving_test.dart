@@ -25,7 +25,7 @@ void main() {
 
       final recs = model.generateRecommendations();
       expect(recs.length, 4);
-      expect(recs.map((e) => e.ruleCode), containsAll(['DEBT01', 'SAVE01', 'CASH01', 'EMG01']));
+      expect(recs.map((e) => e.ruleCode).toList(), ['EMG01', 'DEBT01', 'CASH01', 'SAVE01']);
       expect(recs.every((e) => e.priority == HealthRecommendationPriority.positive), isTrue);
       expect(recs.every((e) => e.score == 100), isTrue);
     });

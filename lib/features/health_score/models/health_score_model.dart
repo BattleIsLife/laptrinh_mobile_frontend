@@ -200,6 +200,10 @@ class HealthScoreModel {
   final String? riskLevel;
   final String? priorityLevel;
   final DateTime? calculatedAt;
+  final double? dtiScore;
+  final double? savingRateScore;
+  final double? emergencyFundScore;
+  final double? cashflowScore;
   final HealthMetricModel dti;
   final HealthMetricModel savingRate;
   final HealthMetricModel emergencyFundMonths;
@@ -213,6 +217,10 @@ class HealthScoreModel {
     this.riskLevel,
     this.priorityLevel,
     this.calculatedAt,
+    this.dtiScore,
+    this.savingRateScore,
+    this.emergencyFundScore,
+    this.cashflowScore,
     required this.dti,
     required this.savingRate,
     required this.emergencyFundMonths,
@@ -249,6 +257,25 @@ class HealthScoreModel {
           (payload['priority'] ?? payload['prority'])?.toString(),
       calculatedAt:
           DateTime.tryParse(payload['calculated_at']?.toString() ?? ''),
+      dtiScore: HealthMetricModel._toNullableDouble(
+        payload['debt_score'] ?? (payload['dti'] is num ? payload['dti'] : null),
+      ),
+      savingRateScore: HealthMetricModel._toNullableDouble(
+        payload['savings_score'] ??
+            (payload['saving_rate'] is num ? payload['saving_rate'] : null),
+      ),
+      emergencyFundScore: HealthMetricModel._toNullableDouble(
+        payload['stability_score'] ??
+            (payload['emergency_fund_months'] is num
+                ? payload['emergency_fund_months']
+                : null),
+      ),
+      cashflowScore: HealthMetricModel._toNullableDouble(
+        payload['cashflow_score'] ??
+            (payload['cashflow_recent'] is num
+                ? payload['cashflow_recent']
+                : null),
+      ),
       dti: HealthMetricModel.fromJson(
         breakdown != null ? breakdown['dti'] : payload['dti'],
       ),
@@ -494,13 +521,15 @@ class HealthScoreModel {
     );
   }
 
-  /// Sinh danh sách khuyến nghị từng chỉ số theo quy tắc API, sắp xếp theo mức độ ưu tiên.
+  /// Sinh danh sách khuyến nghị từng chỉ số theo quy tắc API,
+  /// sắp xếp theo mức độ ưu tiên và thứ tự trọng yếu:
+  /// 1. Quỹ dự phòng -> 2. DTI -> 3. Dòng tiền -> 4. Tỷ lệ tiết kiệm.
   List<HealthRecommendation> generateRecommendations() {
     final list = [
-      evaluateDti(),
-      evaluateSavingRate(),
-      evaluateCashflow(),
       evaluateEmergencyFund(),
+      evaluateDti(),
+      evaluateCashflow(),
+      evaluateSavingRate(),
     ];
     list.sort((a, b) => a.priority.sortOrder.compareTo(b.priority.sortOrder));
     return list;
