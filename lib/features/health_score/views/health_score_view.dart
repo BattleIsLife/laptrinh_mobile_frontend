@@ -48,11 +48,23 @@ class _HealthScoreViewState extends State<HealthScoreView> {
     return Colors.red;
   }
 
+  String _formatVnd(num amount) {
+    final isNegative = amount < 0;
+    final absRounded = amount.abs().toStringAsFixed(0);
+    final formatted = absRounded.replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+    final signed =
+        isNegative && absRounded != '0' ? '-$formatted' : formatted;
+    return '$signed đ';
+  }
+
   String _formatCashflowList(List<double?> values) {
     if (values.isEmpty) return 'Chưa có dữ liệu';
     final labels = values.map((v) {
       if (v == null) return 'N/A';
-      return '${v.toStringAsFixed(0)} đ';
+      return _formatVnd(v);
     }).toList();
     return labels.join('  |  ');
   }

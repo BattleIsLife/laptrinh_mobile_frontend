@@ -46,6 +46,18 @@ class _CreditAccountsViewState extends State<CreditAccountsView> {
     super.dispose();
   }
 
+  String _formatVnd(num amount) {
+    final isNegative = amount < 0;
+    final absRounded = amount.abs().toStringAsFixed(0);
+    final formatted = absRounded.replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+    final signed =
+        isNegative && absRounded != '0' ? '-$formatted' : formatted;
+    return '$signed đ';
+  }
+
   void _showSnackBar(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -288,8 +300,8 @@ class _CreditAccountsViewState extends State<CreditAccountsView> {
                       ),
                       subtitle: Text(
                         '${acc.accountTypeLabel} • Trạng thái: ${acc.status}\n'
-                        'Hạn mức: ${acc.creditLimit.toStringAsFixed(0)} đ\n'
-                        'Số dư: ${acc.currentBalance.toStringAsFixed(0)} đ',
+                        'Hạn mức: ${_formatVnd(acc.creditLimit)}\n'
+                        'Số dư: ${_formatVnd(acc.currentBalance)}',
                       ),
                       isThreeLine: true,
                       trailing: acc.isActive

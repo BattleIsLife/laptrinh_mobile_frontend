@@ -52,6 +52,18 @@ class _SavingsViewState extends State<SavingsView> {
     super.dispose();
   }
 
+  String _formatVnd(num amount) {
+    final isNegative = amount < 0;
+    final absRounded = amount.abs().toStringAsFixed(0);
+    final formatted = absRounded.replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+    final signed =
+        isNegative && absRounded != '0' ? '-$formatted' : formatted;
+    return '$signed đ';
+  }
+
   void _showSnackBar(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -271,7 +283,7 @@ class _SavingsViewState extends State<SavingsView> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${_controller.totalSaved.toStringAsFixed(0)} đ / ${_controller.totalTarget.toStringAsFixed(0)} đ',
+                      '${_formatVnd(_controller.totalSaved)} / ${_formatVnd(_controller.totalTarget)}',
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -441,7 +453,7 @@ class _SavingsViewState extends State<SavingsView> {
                                           MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
-                                          '${goal.currentAmount.toStringAsFixed(0)} đ / ${goal.targetAmount.toStringAsFixed(0)} đ',
+                                          '${_formatVnd(goal.currentAmount)} / ${_formatVnd(goal.targetAmount)}',
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w500,
                                           ),
@@ -457,7 +469,7 @@ class _SavingsViewState extends State<SavingsView> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      'Đóng hàng tháng: ${goal.monthlyContribution.toStringAsFixed(0)} đ • Lãi suất: ${goal.interestRate}%',
+                                      'Đóng hàng tháng: ${_formatVnd(goal.monthlyContribution)} • Lãi suất: ${goal.interestRate}%',
                                       style: const TextStyle(
                                         fontSize: 12,
                                         color: Colors.black54,

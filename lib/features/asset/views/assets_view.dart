@@ -40,6 +40,18 @@ class _AssetsViewState extends State<AssetsView> {
     super.dispose();
   }
 
+  String _formatVnd(num amount) {
+    final isNegative = amount < 0;
+    final absRounded = amount.abs().toStringAsFixed(0);
+    final formatted = absRounded.replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+    final signed =
+        isNegative && absRounded != '0' ? '-$formatted' : formatted;
+    return '$signed đ';
+  }
+
   void _showSnackBar(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -226,7 +238,7 @@ class _AssetsViewState extends State<AssetsView> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${_controller.totalValue.toStringAsFixed(0)} đ',
+                      _formatVnd(_controller.totalValue),
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
@@ -285,7 +297,7 @@ class _AssetsViewState extends State<AssetsView> {
                                 ),
                                 subtitle: Text(
                                   '${asset.assetTypeLabel}\n'
-                                  'Giá trị: ${asset.currentValue.toStringAsFixed(0)} đ',
+                                  'Giá trị: ${_formatVnd(asset.currentValue)}',
                                 ),
                                 isThreeLine: true,
                                 trailing: PopupMenuButton<String>(

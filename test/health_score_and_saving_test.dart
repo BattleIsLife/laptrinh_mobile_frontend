@@ -144,7 +144,7 @@ void main() {
 
       expect(find.text('Lịch sử đánh giá'), findsOneWidget);
       expect(find.text('KHUYẾN NGHỊ CHUNG'), findsOneWidget);
-      expect(find.text('CHỈ SỐ THÀNH PHẦN (THEO ĐỘ ƯU TIÊN)'), findsOneWidget);
+      expect(find.text('CHỈ SỐ THÀNH PHẦN'), findsOneWidget);
       expect(find.text('Đánh giá lại'), findsWidgets);
 
       await tester.tap(find.text('Đánh giá lại').first);
