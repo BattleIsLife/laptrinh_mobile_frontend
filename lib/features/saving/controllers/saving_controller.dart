@@ -133,7 +133,6 @@ class SavingController extends ChangeNotifier {
     required String name,
     required String targetAmountText,
     required String monthlyContributionText,
-    required String interestRateText,
     required String targetDateText,
   }) {
     if (name.trim().isEmpty) {
@@ -150,14 +149,14 @@ class SavingController extends ChangeNotifier {
     if (monthlyVal > targetVal) {
       return 'Đóng góp hàng tháng không được lớn hơn mục tiêu đề ra';
     }
-    if (!isValidPositiveDecimal2(interestRateText)) {
-      return 'Lãi suất là 1 số thập phân dương, tối đa 2 chữ số sau dấu phảy';
-    }
-    final parsedDate = DateTime.tryParse(targetDateText.trim());
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    if (parsedDate == null || !parsedDate.isAfter(today)) {
-      return 'Thời gian hoàn thành mục tiêu không hợp lệ, phải lớn hơn ngày hiện tại';
+    final trimmedDate = targetDateText.trim();
+    if (trimmedDate.isNotEmpty) {
+      final parsedDate = DateTime.tryParse(trimmedDate);
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      if (parsedDate == null || !parsedDate.isAfter(today)) {
+        return 'Thời gian hoàn thành mục tiêu không hợp lệ, phải lớn hơn ngày hiện tại';
+      }
     }
     return null;
   }
@@ -166,14 +165,12 @@ class SavingController extends ChangeNotifier {
     required String name,
     required String targetAmountText,
     required String monthlyContributionText,
-    required String interestRateText,
     required String targetDateText,
   }) async {
     final err = _validateSavingInputs(
       name: name,
       targetAmountText: targetAmountText,
       monthlyContributionText: monthlyContributionText,
-      interestRateText: interestRateText,
       targetDateText: targetDateText,
     );
     if (err != null) {
@@ -193,7 +190,6 @@ class SavingController extends ChangeNotifier {
         targetAmount: double.parse(targetAmountText.trim()),
         monthlyContribution: double.parse(monthlyContributionText.trim()),
         targetDate: targetDateText.trim(),
-        interestRate: double.parse(interestRateText.trim()),
         token: token,
       );
       await fetchSavings();
@@ -216,7 +212,6 @@ class SavingController extends ChangeNotifier {
     required String name,
     required String targetAmountText,
     required String monthlyContributionText,
-    required String interestRateText,
     required String targetDateText,
     required String status,
     required double currentAmount,
@@ -225,7 +220,6 @@ class SavingController extends ChangeNotifier {
       name: name,
       targetAmountText: targetAmountText,
       monthlyContributionText: monthlyContributionText,
-      interestRateText: interestRateText,
       targetDateText: targetDateText,
     );
     if (err != null) {
@@ -246,7 +240,6 @@ class SavingController extends ChangeNotifier {
         targetAmount: double.parse(targetAmountText.trim()),
         monthlyContribution: double.parse(monthlyContributionText.trim()),
         targetDate: targetDateText.trim(),
-        interestRate: double.parse(interestRateText.trim()),
         status: status,
         currentAmount: currentAmount,
         token: token,

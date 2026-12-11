@@ -71,6 +71,8 @@ class SavingGoalModel {
     }
   }
 
+  bool get isEmergency => targetDate.trim().isEmpty;
+
   String get shortTargetDate {
     if (targetDate.length >= 10) {
       return targetDate.substring(0, 10);

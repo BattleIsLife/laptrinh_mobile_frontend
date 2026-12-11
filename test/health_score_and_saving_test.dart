@@ -129,6 +129,41 @@ void main() {
       expect(controller.savings.length, 12);
       expect(controller.hasMore, isFalse);
     });
+
+    test('adds emergency goal without target date and clears date on update', () async {
+      final controller = SavingController(
+        service: MockSavingService(delay: Duration.zero),
+      );
+
+      final added = await controller.addSaving(
+        name: 'Quỹ dự phòng khẩn cấp',
+        targetAmountText: '10000000',
+        monthlyContributionText: '1000000',
+        targetDateText: '',
+      );
+      expect(added, isTrue);
+
+      await controller.loadMoreSavings();
+      final created = controller.savings.last;
+      expect(created.name, 'Quỹ dự phòng khẩn cấp');
+      expect(created.isEmergency, isTrue);
+
+      final datedGoal = controller.savings.firstWhere((g) => !g.isEmergency);
+      final updated = await controller.updateSaving(
+        savingId: datedGoal.id,
+        name: datedGoal.name,
+        targetAmountText: datedGoal.targetAmount.toStringAsFixed(0),
+        monthlyContributionText:
+            datedGoal.monthlyContribution.toStringAsFixed(0),
+        targetDateText: '',
+        status: datedGoal.status,
+        currentAmount: datedGoal.currentAmount,
+      );
+      expect(updated, isTrue);
+      final refreshed =
+          controller.savings.firstWhere((g) => g.id == datedGoal.id);
+      expect(refreshed.isEmergency, isTrue);
+    });
   });
 
   group('Widget tests', () {
@@ -173,9 +208,46 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.textContaining('Trang 1/2'), findsOneWidget);
+      expect(find.textContaining('Khẩn cấp'), findsWidgets);
+      expect(find.textContaining('Lãi suất:'), findsNothing);
       await tester.runAsync(() => controller.loadMoreSavings());
       await tester.pump();
       expect(find.textContaining('Trang 2/2'), findsOneWidget);
+    });
+
+    testWidgets('SavingFormView hides interest field and allows empty target date', (tester) async {
+      final controller = SavingController(
+        service: MockSavingService(delay: Duration.zero),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => SavingsView(controller: controller),
+                    ),
+                  );
+                },
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Thêm mục tiêu'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Lãi suất'), findsNothing);
+      expect(find.text('Để trống nếu là mục tiêu khẩn cấp'), findsOneWidget);
     });
   });
 }

@@ -145,19 +145,25 @@ class SavingService {
     required String name,
     required double targetAmount,
     required double monthlyContribution,
-    required String targetDate,
-    required double interestRate,
+    String? targetDate,
+    double? interestRate,
     String? token,
   }) async {
+    final body = <String, dynamic>{
+      'name': name,
+      'target_amount': targetAmount,
+      'monthly_contribution': monthlyContribution,
+    };
+    if (targetDate != null && targetDate.trim().isNotEmpty) {
+      body['target_date'] = targetDate.trim();
+    }
+    if (interestRate != null) {
+      body['interest_rate'] = interestRate;
+    }
+
     final response = await _apiClient.post(
       _savingsPath,
-      body: {
-        'name': name,
-        'target_amount': targetAmount,
-        'monthly_contribution': monthlyContribution,
-        'target_date': targetDate,
-        'interest_rate': interestRate,
-      },
+      body: body,
       token: token,
     );
     return response['message']?.toString() ??
@@ -182,7 +188,10 @@ class SavingService {
     if (monthlyContribution != null) {
       body['monthly_contribution'] = monthlyContribution;
     }
-    if (targetDate != null) body['target_date'] = targetDate;
+    if (targetDate != null) {
+      body['target_date'] =
+          targetDate.trim().isEmpty ? null : targetDate.trim();
+    }
     if (interestRate != null) body['interest_rate'] = interestRate;
     if (status != null) body['status'] = status;
     if (currentAmount != null) body['current_amount'] = currentAmount;

@@ -22,7 +22,6 @@ class _SavingFormViewState extends State<SavingFormView> {
   late final TextEditingController _nameController;
   late final TextEditingController _targetAmountController;
   late final TextEditingController _monthlyController;
-  late final TextEditingController _interestController;
   late final TextEditingController _targetDateController;
   late String _status;
 
@@ -39,9 +38,6 @@ class _SavingFormViewState extends State<SavingFormView> {
     _monthlyController = TextEditingController(
       text: g != null ? g.monthlyContribution.toString() : '',
     );
-    _interestController = TextEditingController(
-      text: g != null ? g.interestRate.toString() : '',
-    );
     _targetDateController = TextEditingController(
       text: g?.shortTargetDate ?? '',
     );
@@ -53,7 +49,6 @@ class _SavingFormViewState extends State<SavingFormView> {
     _nameController.dispose();
     _targetAmountController.dispose();
     _monthlyController.dispose();
-    _interestController.dispose();
     _targetDateController.dispose();
     super.dispose();
   }
@@ -88,7 +83,6 @@ class _SavingFormViewState extends State<SavingFormView> {
         name: _nameController.text,
         targetAmountText: _targetAmountController.text,
         monthlyContributionText: _monthlyController.text,
-        interestRateText: _interestController.text,
         targetDateText: _targetDateController.text,
         status: _status,
         currentAmount: widget.goalToEdit!.currentAmount,
@@ -98,7 +92,6 @@ class _SavingFormViewState extends State<SavingFormView> {
         name: _nameController.text,
         targetAmountText: _targetAmountController.text,
         monthlyContributionText: _monthlyController.text,
-        interestRateText: _interestController.text,
         targetDateText: _targetDateController.text,
       );
     }
@@ -178,28 +171,34 @@ class _SavingFormViewState extends State<SavingFormView> {
                 ),
                 const SizedBox(height: 16),
                 TextField(
-                  controller: _interestController,
-                  enabled: !isLoading,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(
-                    labelText: 'Lãi suất (%/năm)',
-                    hintText: 'Ví dụ: 5',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
                   controller: _targetDateController,
                   readOnly: true,
                   enabled: !isLoading,
                   onTap: _pickDate,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Ngày hoàn thành (YYYY-MM-DD)',
-                    hintText: 'Chọn ngày',
-                    border: OutlineInputBorder(),
-                    suffixIcon: Icon(Icons.calendar_today),
+                    hintText: 'Chọn ngày (không bắt buộc)',
+                    helperText: 'Để trống nếu là mục tiêu khẩn cấp',
+                    border: const OutlineInputBorder(),
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_targetDateController.text.isNotEmpty)
+                          IconButton(
+                            icon: const Icon(Icons.clear),
+                            tooltip: 'Xóa ngày hoàn thành',
+                            onPressed: isLoading
+                                ? null
+                                : () => setState(
+                                    () => _targetDateController.clear(),
+                                  ),
+                          ),
+                        const Padding(
+                          padding: EdgeInsets.only(right: 12),
+                          child: Icon(Icons.calendar_today),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 if (_isEditing) ...[

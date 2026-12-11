@@ -394,12 +394,49 @@ class _SavingsViewState extends State<SavingsView> {
                                           MainAxisAlignment.spaceBetween,
                                       children: [
                                         Expanded(
-                                          child: Text(
-                                            goal.name,
-                                            style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                            ),
+                                          child: Row(
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  goal.name,
+                                                  style: const TextStyle(
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (goal.isEmergency) ...[
+                                                const SizedBox(width: 8),
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 2,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.orange.shade50,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      12,
+                                                    ),
+                                                    border: Border.all(
+                                                      color:
+                                                          Colors.orange.shade300,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    'Khẩn cấp',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: Colors
+                                                          .orange.shade800,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
                                           ),
                                         ),
                                         PopupMenuButton<String>(
@@ -435,7 +472,9 @@ class _SavingsViewState extends State<SavingsView> {
                                       ],
                                     ),
                                     Text(
-                                      'Trạng thái: ${goal.statusLabel} • Hạn: ${goal.shortTargetDate}',
+                                      goal.isEmergency
+                                          ? 'Trạng thái: ${goal.statusLabel} • Mục tiêu khẩn cấp'
+                                          : 'Trạng thái: ${goal.statusLabel} • Hạn: ${goal.shortTargetDate}',
                                       style: const TextStyle(
                                         fontSize: 13,
                                         color: Colors.black54,
@@ -469,7 +508,7 @@ class _SavingsViewState extends State<SavingsView> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      'Đóng hàng tháng: ${_formatVnd(goal.monthlyContribution)} • Lãi suất: ${goal.interestRate}%',
+                                      'Đóng hàng tháng: ${_formatVnd(goal.monthlyContribution)}',
                                       style: const TextStyle(
                                         fontSize: 12,
                                         color: Colors.black54,
