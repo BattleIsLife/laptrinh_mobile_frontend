@@ -33,6 +33,9 @@ class ApiConfig {
   // fiance endpoints
   static const String financeEndpoint = '/api/financial/data';
 
+  // Dashboard endpoint
+  static const String dashboardEndpoint = '/api/dashboard';
+
   /// Network timeout configurations
   static const Duration connectTimeout = Duration(seconds: 10);
   static const Duration receiveTimeout = Duration(seconds: 10);

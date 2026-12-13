@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/widgets/app_bottomnavbar.dart';
+import 'features/homepage/controllers/dashboard_controller.dart';
 import 'features/homepage/views/homepage_view.dart';
 import 'features/finance/views/finance_view.dart';
 import 'features/auth/views/credit_score_view.dart'; // ← đúng folder
@@ -20,6 +21,7 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
+  late final DashboardController _dashboardController;
   late final HealthScoreController _healthScoreController;
   late final ProfileController _profileController;
   late final FinanceController _financeController;
@@ -31,11 +33,12 @@ class _MainScreenState extends State<MainScreen> {
   void initState() {
     super.initState();
 
+    _dashboardController = DashboardController(token: widget.token);
     _healthScoreController = HealthScoreController(token: widget.token);
     _profileController = ProfileController(token: widget.token);
     _financeController = FinanceController(token: widget.token);
     _pages = [
-      const HomepageView(), // 0 - Tổng quan
+      HomepageView(controller: _dashboardController), // 0 - Tổng quan
       FinanceView(financeController: _financeController), // 1 - Tài chính
       CreditScoreView(), // 2 - Tín dụng
       HealthScoreView(controller: _healthScoreController), // 3 - Sức khỏe
@@ -45,6 +48,7 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   void dispose() {
+    _dashboardController.dispose();
     _profileController.dispose();
     super.dispose();
   }

@@ -2,36 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../models/dashboard_model.dart';
 
 class FinancialHealthCard extends StatelessWidget {
-  const FinancialHealthCard({super.key});
+  final FinancialHealthSummary? summary;
+
+  const FinancialHealthCard({super.key, this.summary});
+
   @override
   Widget build(BuildContext context) {
-    const int score = 82;
-    const String scoreLabel = 'Tốt';
-    const String scoreDiff = '+4 điểm';
-    const String healthLabel = 'Rất tích cực';
-    final List<FlSpot> spots = const [
-      FlSpot(0, 75),
-      FlSpot(1, 76),
-      FlSpot(2, 77),
-      FlSpot(3, 78),
-      FlSpot(4, 79),
-      FlSpot(5, 82),
-    ];
-    final List<String> xLabels = const [
-      'T5 (75)',
-      'T6 (76)',
-      'T7 (77)',
-      'T8 (78)',
-      'T9 (79)',
-      'T9 (82)',
-    ];
+    final score = summary?.score ?? 0;
+    final maxScore = summary?.maxScore ?? 100;
+    final scoreLabel = summary?.rating ?? '--';
+    final scoreDiff = summary?.changeText ?? '--';
+    final healthLabel = summary?.statusText ?? 'Chưa có dữ liệu';
+    final history = summary?.history ?? const [];
+
+    final List<FlSpot> spots = history.isNotEmpty
+        ? List.generate(
+            history.length,
+            (i) => FlSpot(i.toDouble(), history[i].score),
+          )
+        : [FlSpot(0, score.toDouble())];
+
+    final List<String> xLabels = history.isNotEmpty
+        ? history
+              .map((h) => '${h.month} (${h.score.toStringAsFixed(0)})')
+              .toList()
+        : ['Hiện tại ($score)'];
+
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         children: [
@@ -47,7 +51,7 @@ class FinancialHealthCard extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
-                      Icons.favorite_outline,
+                      Icons.monitor_heart_outlined,
                       color: Color(0xFF2563EB),
                       size: 16,
                     ),
@@ -69,15 +73,15 @@ class FinancialHealthCard extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
+                  color: const Color(0xFFEFF6FF),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
+                child: Text(
                   healthLabel,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 12,
-                    color: AppTheme.primaryColor,
-                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF2563EB),
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -95,12 +99,18 @@ class FinancialHealthCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 36,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.textPrimary,
+                      color: Color(0xFF1E40AF),
                     ),
                   ),
-                  const Text(
-                    '/100',
-                    style: TextStyle(fontSize: 18, color: AppTheme.textMuted),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(
+                      '/$maxScore',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: AppTheme.textMuted,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -112,41 +122,57 @@ class FinancialHealthCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
+                      color: const Color(0xFFEFF6FF),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Text(
+                    child: Text(
                       scoreLabel,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 12,
-                        color: AppTheme.primaryColor,
-                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF2563EB),
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(
-                    Icons.trending_up,
-                    size: 14,
-                    color: AppTheme.primaryColor,
-                  ),
-                  const SizedBox(width: 4),
-                  const Text(
-                    scoreDiff,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.primaryColor,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.trending_up,
+                          size: 14,
+                          color: Color(0xFF2563EB),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          scoreDiff,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF2563EB),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ],
           ),
+          const SizedBox(height: 8),
           SizedBox(
-            height: 120, //cần giới hạn chart nếu không chart sẽ không biết chiều cao bao nhiêu
+            height: 120,
             child: LineChart(
               LineChartData(
-                gridData: const FlGridData(show: false), //tắt lướt xung quanh
+                gridData: const FlGridData(show: false),
                 borderData: FlBorderData(show: false),
                 titlesData: FlTitlesData(
                   leftTitles: const AxisTitles(
@@ -156,25 +182,32 @@ class FinancialHealthCard extends StatelessWidget {
                     sideTitles: SideTitles(showTitles: false),
                   ),
                   topTitles: const AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: false,
-                    ), // ← tắt label trên
+                    sideTitles: SideTitles(showTitles: false),
                   ),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
+                      interval: 1,
                       getTitlesWidget: (value, meta) {
                         final index = value.toInt();
-                        if (index < 0 || index >= xLabels.length) {
-                          return const SizedBox.shrink(); // widget rỗng
+                        if (value != index.toDouble() ||
+                            index < 0 ||
+                            index >= xLabels.length) {
+                          return const SizedBox.shrink();
                         }
+                        final isLast = index == xLabels.length - 1;
                         return Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
                             xLabels[index],
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
-                              color: AppTheme.textMuted,
+                              fontWeight: isLast
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              color: isLast
+                                  ? AppTheme.textPrimary
+                                  : AppTheme.textMuted,
                             ),
                           ),
                         );
@@ -184,26 +217,18 @@ class FinancialHealthCard extends StatelessWidget {
                 ),
                 lineBarsData: [
                   LineChartBarData(
-                    //list danh sách các điểm
                     spots: spots,
-                    isCurved: true, // vẽ đường cong
-                    color: Color(0xFF2563EB),
-                    barWidth: 2.5, //độ dày đường
-                    // đầu đường bo tròn
+                    isCurved: true,
+                    color: const Color(0xFF2563EB),
+                    barWidth: 2.5,
                     isStrokeCapRound: true,
-                    // chỉ hiện chấm tròn ở điểm CUỐI
-                    dotData: FlDotData(
-                      show: true,
-                      checkToShowDot: (spot, barData) => spot.x == spots.last.x,
-                    ),
+                    dotData: const FlDotData(show: true),
                     belowBarData: BarAreaData(
                       show: true,
                       gradient: LinearGradient(
                         colors: [
-                          Color(0xFF2563EB)
-                              .withValues(alpha: 0.15), // xanh nhạt ở trên
-                          Color(0xFF2563EB)
-                              .withValues(alpha: 0.0), // trong suốt ở dưới
+                          const Color(0xFF2563EB).withValues(alpha: 0.18),
+                          const Color(0xFF2563EB).withValues(alpha: 0.0),
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,

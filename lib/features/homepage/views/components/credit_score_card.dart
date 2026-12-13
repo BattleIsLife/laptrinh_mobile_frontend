@@ -1,37 +1,41 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../models/dashboard_model.dart';
 
 class CreditScoreCard extends StatelessWidget {
-  const CreditScoreCard({super.key});
+  final CreditScoreSummary? summary;
+
+  const CreditScoreCard({super.key, this.summary});
 
   @override
   Widget build(BuildContext context) {
-    const int score = 720;
-    const int maxScore = 850;
-    const double percentile = 0.64;
-    const String topLabel = 'Top 36%';
+    final score = summary?.score ?? 0;
+    final maxScore = summary?.maxScore ?? 850;
+    final tierText = summary?.tierText ?? 'Chưa đánh giá';
+    final riskText = summary?.riskText ?? '';
+    final higherThan = summary?.communityRank.higherThanPercentage ?? 0;
+    final topPct = summary?.communityRank.topPercentage ?? 0;
+    final percentile = (higherThan / 100).clamp(0.0, 1.0);
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title + Score
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Trái: title
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: const [
+                  const Row(
+                    children: [
                       Icon(
                         Icons.shield_outlined,
                         size: 16,
@@ -41,7 +45,7 @@ class CreditScoreCard extends StatelessWidget {
                       Text(
                         'Điểm tín dụng',
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: AppTheme.textPrimary,
                         ),
@@ -53,9 +57,41 @@ class CreditScoreCard extends StatelessWidget {
                     'Đánh giá nội bộ',
                     style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
                   ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          tierText,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1E40AF),
+                          ),
+                        ),
+                      ),
+                      if (riskText.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          riskText,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppTheme.textMuted,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ],
               ),
-              // Phải: điểm số có nền màu
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -65,19 +101,18 @@ class CreditScoreCard extends StatelessWidget {
                   color: const Color(0xFFEFF6FF),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                child: Column(
                   children: [
                     Text(
                       '$score',
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF2563EB),
+                        color: Color(0xFF1E40AF),
                       ),
                     ),
                     Text(
-                      '/$maxScore',
+                      '/ $maxScore',
                       style: const TextStyle(
                         fontSize: 10,
                         color: AppTheme.textMuted,
@@ -89,8 +124,6 @@ class CreditScoreCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-
-          // Xếp hạng so với cộng đồng
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -99,16 +132,15 @@ class CreditScoreCard extends StatelessWidget {
             ),
             child: Column(
               children: [
-                // Header
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
                       'XẾP HẠNG SO VỚI CỘNG ĐỒNG',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
+                        color: Color(0xFF1E3A8A),
                       ),
                     ),
                     Container(
@@ -117,32 +149,31 @@ class CreditScoreCard extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Text(
-                        topLabel,
-                        style: TextStyle(
+                      child: Text(
+                        'Top $topPct%',
+                        style: const TextStyle(
                           fontSize: 10,
                           color: Color(0xFF2563EB),
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-
-                // Nội dung: label trái + thanh dọc + text phải
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Trái: xếp hạng của bạn
                     const Expanded(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Text(
                             'Xếp hạng của bạn',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 10,
                               color: AppTheme.textPrimary,
@@ -157,34 +188,22 @@ class CreditScoreCard extends StatelessWidget {
                         ],
                       ),
                     ),
-
-                    // Giữa: thanh progress dọc
                     Column(
                       children: [
-                        const Text(
-                          '100%',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
                         SizedBox(
                           width: 36,
                           height: 120,
                           child: Stack(
                             alignment: Alignment.bottomCenter,
                             children: [
-                              // Nền xám
                               Container(
                                 width: 36,
                                 height: 120,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFE2E8F0),
+                                  color: Colors.white,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                               ),
-                              // Fill xanh
                               Container(
                                 width: 36,
                                 height: 120 * percentile,
@@ -193,57 +212,74 @@ class CreditScoreCard extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                               ),
-                              // Số percentile
-                              Text(
-                                '${(percentile * 100).toInt()}',
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Text(
+                                  '$higherThan',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          '— 50%',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          '0%',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.textMuted,
-                          ),
-                        ),
                       ],
                     ),
-
-                    // Phải: mô tả
-                    const Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 12),
-                        child: Text.rich(
-                          TextSpan(
+                    const SizedBox(width: 8),
+                    const SizedBox(
+                      height: 120,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '100%',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 10,
                               color: AppTheme.textMuted,
                             ),
+                          ),
+                          Text(
+                            '— 50%',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: AppTheme.textMuted,
+                            ),
+                          ),
+                          Text(
+                            '0%',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: AppTheme.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: Text.rich(
+                          TextSpan(
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.textMuted,
+                              height: 1.4,
+                            ),
                             children: [
-                              TextSpan(text: 'Điểm tín dụng của bạn cao hơn '),
+                              const TextSpan(text: 'Điểm tín dụng của bạn '),
                               TextSpan(
-                                text: '64%',
-                                style: TextStyle(
+                                text: 'cao hơn $higherThan%',
+                                style: const TextStyle(
                                   color: Color(0xFF2563EB),
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              TextSpan(
+                              const TextSpan(
                                 text: ' người dùng trong hệ thống ứng dụng.',
                               ),
                             ],
