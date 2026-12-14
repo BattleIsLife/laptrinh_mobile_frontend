@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../../core/theme/app_theme.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../services/income_service.dart';
 
 class AddIncomeFormCard extends StatefulWidget {
   final GlobalKey<FormState> formKey;
@@ -32,17 +33,24 @@ class AddIncomeFormCard extends StatefulWidget {
 }
 
 class _AddIncomeFormCardState extends State<AddIncomeFormCard> {
-  static const List _incomeTypes = [
-    {'value': 'SALARY', 'label': 'Lương'},
-    {'value': 'BUSINESS', 'label': 'Kinh doanh'},
-    {'value': 'INVESTMENT', 'label': 'Đầu tư'},
-    {'value': 'OTHER', 'label': 'Khác'},
-  ];
+  // Danh sách dự phòng khi API lỗi
+  List<String> _incomeTypes = ['Lương', 'Thưởng', 'Tiền lãi', 'Đầu tư', 'Khác'];
 
   @override
   void initState() {
     super.initState();
     widget.descriptionController.addListener(_onDescChanged);
+    _loadIncomeTypes();
+  }
+
+  Future<void> _loadIncomeTypes() async {
+    try {
+      final types = await IncomeService().getIncomeTypes();
+      if (!mounted || types.isEmpty) return;
+      setState(() => _incomeTypes = types);
+    } catch (e) {
+      debugPrint('Không tải được danh mục: $e');
+    }
   }
 
   void _onDescChanged() {
@@ -267,8 +275,8 @@ class _AddIncomeFormCardState extends State<AddIncomeFormCard> {
                 if (trimmed.length < 2) {
                   return 'Tối thiểu 2 ký tự mô tả nguồn nhận';
                 }
-                if (trimmed.length > 20) {
-                  return 'Tên nguồn thu nhập không được quá 20 ký tự';
+                if (trimmed.length > 50) {
+                  return 'Tên nguồn thu nhập không được quá 50 ký tự';
                 }
                 return null;
               },
@@ -279,7 +287,9 @@ class _AddIncomeFormCardState extends State<AddIncomeFormCard> {
             // 3. Loại thu nhập
             _fieldLabel('Loại thu nhập', required: true),
             DropdownButtonFormField<String>(
-              value: widget.selectedIncomeType,
+              value: _incomeTypes.contains(widget.selectedIncomeType)
+                  ? widget.selectedIncomeType
+                  : null,
               hint: const Text(
                 'Chọn loại thu nhập',
                 style: TextStyle(color: AppTheme.textMuted, fontSize: 14),
@@ -290,10 +300,7 @@ class _AddIncomeFormCardState extends State<AddIncomeFormCard> {
               ),
               items: _incomeTypes
                   .map(
-                    (item) => DropdownMenuItem<String>(
-                      value: item['value'],
-                      child: Text(item['label']!),
-                    ),
+                    (t) => DropdownMenuItem<String>(value: t, child: Text(t)),
                   )
                   .toList(),
               onChanged: widget.onIncomeTypeChanged,
@@ -307,7 +314,9 @@ class _AddIncomeFormCardState extends State<AddIncomeFormCard> {
                 return null;
               },
             ),
-            _helperText('Phân loại chính xác giúp tính điểm tín dụng chuẩn hơn'),
+            _helperText(
+              'Phân loại chính xác giúp tính điểm tín dụng chuẩn hơn',
+            ),
             const SizedBox(height: 16),
 
             // 4. Ngày nhận (hiển thị MM/DD/YYYY như mẫu, gửi YYYY-MM-DD cho API)
@@ -339,10 +348,7 @@ class _AddIncomeFormCardState extends State<AddIncomeFormCard> {
             const SizedBox(height: 16),
 
             // 5. Ghi chú (Tùy chọn)
-            _fieldLabel(
-              'Ghi chú (Tùy chọn)',
-              trailing: '$descLength/200',
-            ),
+            _fieldLabel('Ghi chú (Tùy chọn)', trailing: '$descLength/200'),
             TextFormField(
               controller: widget.descriptionController,
               maxLines: 3,

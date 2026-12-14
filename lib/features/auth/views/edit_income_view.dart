@@ -49,9 +49,9 @@ class _EditIncomeViewState extends State<EditIncomeView> {
     _descriptionController =
         TextEditingController(text: widget.income.description ?? '');
 
-    final normalizedType = widget.income.incomeType.toUpperCase();
-    const validTypes = {'SALARY', 'BUSINESS', 'INVESTMENT', 'OTHER'};
-    _selectedIncomeType = validTypes.contains(normalizedType) ? normalizedType : 'OTHER';
+   final type = widget.income.incomeType.trim();
+const validTypes = {'Lương', 'Thưởng', 'Tiền lãi', 'Đầu tư', 'Khác'};
+_selectedIncomeType = validTypes.contains(type) ? type : null;
 
     _selectedDate = _parseInitialDate(widget.income.transactionDate);
     _dateController = TextEditingController(text: _formatDisplayDate(_selectedDate));

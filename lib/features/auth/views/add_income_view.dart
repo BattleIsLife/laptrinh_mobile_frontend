@@ -46,13 +46,12 @@ DateTime _selectedDate = DateTime.now();
     super.dispose();
   }
 
-  /// Hiển thị trên UI giống mẫu: MM/DD/YYYY
+  /// Hiển thị trên UI giống mẫu: 
   String _formatDisplayDate(DateTime date) {
-    final mm = date.month.toString().padLeft(2, '0');
-    final dd = date.day.toString().padLeft(2, '0');
-    final yyyy = date.year.toString();
-    return '$mm/$dd/$yyyy';
-  }
+  final dd = date.day.toString().padLeft(2, '0');
+  final mm = date.month.toString().padLeft(2, '0');
+  return '$dd/$mm/${date.year}';
+}
 
   /// Gửi API POST api/income/: YYYY-MM-DD
   String _formatApiDate(DateTime date) {

@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_button.dart';
@@ -17,14 +18,33 @@ class ExpenseListView extends StatefulWidget {
 
 class _ExpenseListViewState extends State<ExpenseListView> {
   final ExpenseController _controller = ExpenseController();
+  final TextEditingController _searchController = TextEditingController();
 
   int _selectedMonth = DateTime.now().month;
   int _selectedYear = DateTime.now().year;
+
+  static const int _collapsedCount = 3;
+  bool _showAllStructure = false;
+
+  static const List<Color> _categoryPalette = [
+    Color(0xFFF97316), // cam
+    Color(0xFF3B82F6), // xanh dương
+    Color(0xFF10B981), // xanh lá
+    Color(0xFF8B5CF6), // tím
+    Color(0xFFEC4899), // hồng
+    Color(0xFF06B6D4), // xanh ngọc
+    Color(0xFFEAB308), // vàng
+    Color(0xFF64748B), // xám
+  ];
+
+  static const Color _essentialColor = Color(0xFF10B981);
+  static const Color _discretionaryColor = Color(0xFFF59E0B);
 
   @override
   void initState() {
     super.initState();
 
+    _controller.loadCategories();
     _controller.loadExpenseData(
       month: _selectedMonth,
       year: _selectedYear,
@@ -33,6 +53,7 @@ class _ExpenseListViewState extends State<ExpenseListView> {
 
   @override
   void dispose() {
+    _searchController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -90,6 +111,139 @@ class _ExpenseListViewState extends State<ExpenseListView> {
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}';
   }
 
+  Color _categoryColor(String categoryName) {
+    final index =
+        _controller.categories.indexWhere((c) => c.name == categoryName);
+
+    return _categoryPalette[
+        (index < 0 ? categoryName.hashCode.abs() : index) %
+            _categoryPalette.length];
+  }
+
+  Widget _buildStructureRow(ExpenseStructureItem item) {
+    final color = _categoryColor(item.categoryName);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              _categoryIcon(item.categoryName),
+              size: 18,
+              color: color,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.categoryName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _formatMoney(item.amount.toString()),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: (item.rate / 100).clamp(0.0, 1.0),
+                          minHeight: 5,
+                          color: color,
+                          backgroundColor: color.withValues(alpha: 0.12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 44,
+                      child: Text(
+                        '${item.rate.toStringAsFixed(1)}%',
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEssentialBox(
+    String label,
+    int percent,
+    double amount,
+    Color color,
+  ) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$label · $percent%',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              _formatMoney(amount.toString()),
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   IconData _categoryIcon(String categoryName) {
     final lower = categoryName.toLowerCase();
 
@@ -142,6 +296,11 @@ class _ExpenseListViewState extends State<ExpenseListView> {
     }
   }
 
+  Future<void> _reload() => _controller.loadExpenseData(
+        month: _selectedMonth,
+        year: _selectedYear,
+      );
+
   Future<void> _openAddExpense() async {
     final result = await Navigator.of(context).push<dynamic>(
       MaterialPageRoute(
@@ -151,14 +310,19 @@ class _ExpenseListViewState extends State<ExpenseListView> {
 
     if (!mounted || result == null) return;
 
-    setState(() {});
+    await _reload();
   }
 
   Future<void> _openEditExpense(ExpenseModel item) async {
+    // API danh sách không trả đủ trường nên lấy chi tiết trước khi sửa.
+    final detail = await _controller.getExpenseById(item.id);
+
+    if (!mounted || detail == null) return;
+
     final result = await Navigator.of(context).push<dynamic>(
       MaterialPageRoute(
         builder: (_) => EditExpenseView(
-          expense: item,
+          expense: detail,
           controller: _controller,
         ),
       ),
@@ -166,7 +330,120 @@ class _ExpenseListViewState extends State<ExpenseListView> {
 
     if (!mounted || result == null) return;
 
-    setState(() {});
+    await _reload();
+  }
+
+  Future<void> _openFilterSheet() async {
+    final result = await showModalBottomSheet<_FilterResult>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _FilterSheet(
+        initial: _FilterResult(
+          _controller.essentialFilter,
+          _controller.minAmount,
+          _controller.maxAmount,
+        ),
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    await _controller.setAdvancedFilters(
+      isEssential: result.isEssential,
+      minAmount: result.minAmount,
+      maxAmount: result.maxAmount,
+    );
+  }
+
+  /// Ô tìm kiếm, nút lọc, sắp xếp và chip danh mục.
+  Widget _buildSearchAndFilter() {
+    final selected = _controller.selectedCategoryIds;
+    final filterCount = _controller.advancedFilterCount;
+
+    Widget chip(String label, bool isSelected, VoidCallback onTap) {
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: FilterChip(
+          label: Text(label, style: const TextStyle(fontSize: 12)),
+          selected: isSelected,
+          onSelected: (_) => onTap(),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _searchController,
+                onChanged: _controller.setSearchQuery,
+                decoration: InputDecoration(
+                  hintText: 'Tìm tên giao dịch hoặc mô tả...',
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  suffixIcon: _controller.searchQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.clear, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            _controller.setSearchQuery('');
+                          },
+                        ),
+                  isDense: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: 'Bộ lọc',
+              onPressed: _openFilterSheet,
+              icon: Badge(
+                isLabelVisible: filterCount > 0,
+                label: Text('$filterCount'),
+                child: const Icon(Icons.tune, color: AppTheme.primaryDark),
+              ),
+            ),
+            IconButton(
+              tooltip: _controller.sort == 'DESC' ? 'Mới nhất' : 'Cũ nhất',
+              onPressed: () => _controller.setSort(
+                _controller.sort == 'DESC' ? 'ASC' : 'DESC',
+              ),
+              icon: Icon(
+                _controller.sort == 'DESC'
+                    ? Icons.arrow_downward
+                    : Icons.arrow_upward,
+                color: AppTheme.primaryDark,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              chip(
+                'Tất cả',
+                selected.isEmpty,
+                () => _controller.toggleCategory(null),
+              ),
+              for (final c in _controller.categories)
+                chip(
+                  c.name,
+                  selected.contains(c.id),
+                  () => _controller.toggleCategory(c.id),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   Future<void> _onItemAction(ExpenseModel item) async {
@@ -275,10 +552,7 @@ class _ExpenseListViewState extends State<ExpenseListView> {
         builder: (context, _) {
           final stat = _controller.statistic;
 
-          final essentialRate =
-              (double.tryParse(stat.essentialRate) ?? 0)
-                  .clamp(0, 100) /
-              100;
+          final essentialRate = stat.essentialRate.clamp(0.0, 100.0) / 100;
 
           final discretionaryPercent =
               (100 - (essentialRate * 100)).round().clamp(0, 100);
@@ -496,87 +770,53 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                         ],
                       ),
 
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
 
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: stat.structure.entries.map((e) {
-                          return Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryColor.withValues(
-                                alpha: 0.1,
-                              ),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 6,
-                                  height: 6,
-                                  decoration: const BoxDecoration(
-                                    color: AppTheme.primaryDark,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  '${e.key} ${e.value}%',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppTheme.primaryDark,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-                      ),
+                      // Chỉ hiện vài nhóm lớn nhất, còn lại bấm để mở.
+                      ...(_showAllStructure
+                              ? stat.structure
+                              : stat.structure.take(_collapsedCount))
+                          .map(_buildStructureRow),
 
-                      const SizedBox(height: 12),
-
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: LinearProgressIndicator(
-                          value: essentialRate,
-                          minHeight: 7,
-                          backgroundColor:
-                              AppTheme.primaryColor.withValues(
-                            alpha: 0.12,
-                          ),
-                          valueColor:
-                              const AlwaysStoppedAnimation<Color>(
-                            AppTheme.primaryDark,
+                      if (stat.structure.length > _collapsedCount)
+                        Center(
+                          child: TextButton.icon(
+                            onPressed: () => setState(
+                              () => _showAllStructure = !_showAllStructure,
+                            ),
+                            icon: Icon(
+                              _showAllStructure
+                                  ? Icons.keyboard_arrow_up
+                                  : Icons.keyboard_arrow_down,
+                              size: 18,
+                            ),
+                            label: Text(
+                              _showAllStructure
+                                  ? 'Thu gọn'
+                                  : 'Xem thêm ${stat.structure.length - _collapsedCount} nhóm',
+                              style: const TextStyle(fontSize: 12),
+                            ),
                           ),
                         ),
-                      ),
 
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
 
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Thiết yếu: ${(essentialRate * 100).round()}%',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.textPrimary,
-                            ),
+                          _buildEssentialBox(
+                            'Thiết yếu',
+                            (essentialRate * 100).round(),
+                            stat.essentialAmount,
+                            _essentialColor,
                           ),
-                          Text(
-                            'Tùy ý: $discretionaryPercent%',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: AppTheme.textSecondary,
-                            ),
+                          const SizedBox(width: 10),
+                          _buildEssentialBox(
+                            'Tùy ý',
+                            discretionaryPercent,
+                            ((double.tryParse(stat.totalExpense) ?? 0) -
+                                    stat.essentialAmount)
+                                .clamp(0.0, double.infinity),
+                            _discretionaryColor,
                           ),
                         ],
                       ),
@@ -610,14 +850,19 @@ class _ExpenseListViewState extends State<ExpenseListView> {
 
                 const SizedBox(height: 10),
 
-                if (_controller.isLoading)
+                _buildSearchAndFilter(),
+
+                const SizedBox(height: 10),
+
+                if (_controller.isLoading || _controller.isListLoading)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 24),
                     child: Center(
                       child: CircularProgressIndicator(),
                     ),
                   )
-                else if (_controller.errorMessage != null)
+                else if (_controller.errorMessage != null &&
+                    _controller.expenses.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Center(
@@ -632,12 +877,14 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                     ),
                   )
                 else if (_controller.expenses.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Center(
                       child: Text(
-                        'Chưa có giao dịch chi tiêu trong tháng này',
-                        style: TextStyle(
+                        _controller.hasFilters
+                            ? 'Không có giao dịch nào khớp với bộ lọc'
+                            : 'Chưa có giao dịch chi tiêu trong tháng này',
+                        style: const TextStyle(
                           fontSize: 12,
                           color: AppTheme.textSecondary,
                         ),
@@ -646,8 +893,9 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                   )
                 else
                   ..._controller.expenses.map((item) {
-                    final title =
-                        (item.description?.isNotEmpty == true)
+                    final title = item.name.isNotEmpty
+                        ? item.name
+                        : (item.description?.isNotEmpty == true)
                             ? item.description!
                             : item.categoryName;
 
@@ -670,14 +918,13 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                               width: 44,
                               height: 44,
                               decoration: BoxDecoration(
-                                color: AppTheme.primaryColor.withValues(
-                                  alpha: 0.1,
-                                ),
+                                color: _categoryColor(item.categoryName)
+                                    .withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Icon(
                                 _categoryIcon(item.categoryName),
-                                color: AppTheme.primaryDark,
+                                color: _categoryColor(item.categoryName),
                                 size: 21,
                               ),
                             ),
@@ -728,6 +975,18 @@ class _ExpenseListViewState extends State<ExpenseListView> {
 
                                       const SizedBox(width: 8),
 
+                                      if (item.isEssential == true) ...[
+                                        const Text(
+                                          'Thiết yếu',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppTheme.successColor,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                      ],
+
                                       Text(
                                         _formatDisplayDate(
                                           item.transactionDate,
@@ -769,6 +1028,19 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                       ),
                     );
                   }),
+
+                if (_controller.isLoadingMore)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_controller.hasMore &&
+                    !_controller.isLoading &&
+                    !_controller.isListLoading)
+                  TextButton(
+                    onPressed: _controller.loadMore,
+                    child: const Text('Tải thêm giao dịch'),
+                  ),
               ],
             ),
           );
@@ -786,6 +1058,131 @@ class _ExpenseListViewState extends State<ExpenseListView> {
             onPressed: _openAddExpense,
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _FilterResult {
+  final bool? isEssential;
+  final int? minAmount;
+  final int? maxAmount;
+
+  const _FilterResult(this.isEssential, this.minAmount, this.maxAmount);
+}
+
+class _FilterSheet extends StatefulWidget {
+  final _FilterResult initial;
+
+  const _FilterSheet({required this.initial});
+
+  @override
+  State<_FilterSheet> createState() => _FilterSheetState();
+}
+
+class _FilterSheetState extends State<_FilterSheet> {
+  late bool? _isEssential = widget.initial.isEssential;
+  late final _min = TextEditingController(
+    text: widget.initial.minAmount?.toString() ?? '',
+  );
+  late final _max = TextEditingController(
+    text: widget.initial.maxAmount?.toString() ?? '',
+  );
+  String? _error;
+
+  @override
+  void dispose() {
+    _min.dispose();
+    _max.dispose();
+    super.dispose();
+  }
+
+  void _apply() {
+    final min = int.tryParse(_min.text);
+    final max = int.tryParse(_max.text);
+    if (min != null && max != null && min > max) {
+      setState(() => _error = 'Số tiền từ phải nhỏ hơn hoặc bằng số tiền đến');
+      return;
+    }
+    Navigator.of(context).pop(_FilterResult(_isEssential, min, max));
+  }
+
+  Widget _choice(String label, bool? value) => ChoiceChip(
+        label: Text(label),
+        selected: _isEssential == value,
+        onSelected: (_) => setState(() => _isEssential = value),
+      );
+
+  Widget _amountField(String label, TextEditingController controller) =>
+      Expanded(
+        child: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(13),
+          ],
+          decoration: InputDecoration(labelText: label, suffixText: 'đ'),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        20 + MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Bộ lọc',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [
+              _choice('Tất cả', null),
+              _choice('Thiết yếu', true),
+              _choice('Tùy ý', false),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _amountField('Số tiền từ', _min),
+              const SizedBox(width: 12),
+              _amountField('Đến', _max),
+            ],
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _error!,
+                style: const TextStyle(color: AppTheme.errorColor),
+              ),
+            ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(
+                  const _FilterResult(null, null, null),
+                ),
+                child: const Text('Xóa lọc'),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(onPressed: _apply, child: const Text('Áp dụng')),
+            ],
+          ),
+        ],
       ),
     );
   }
