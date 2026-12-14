@@ -8,6 +8,11 @@ class ProfileHeader extends StatelessWidget {
   final Profile profile;
 
   const ProfileHeader({super.key, required this.profile});
+
+  String _formatScore(double score) => score == score.roundToDouble()
+      ? score.toInt().toString()
+      : score.toStringAsFixed(1);
+
   // Tạo avatar từ chữ cái đầu
   Widget _buildAvatar(String fullName) {
     final String initials = fullName.isNotEmpty
@@ -93,14 +98,18 @@ class ProfileHeader extends StatelessWidget {
                 icon: Icons.shield,
                 color: Colors.green,
                 label: 'Sức khoẻ tài chính',
-                value: '88/100 • Rất tốt',
+                value: profile.financialHealth.score <= 0
+                    ? 'Chưa có dữ liệu'
+                    : '${_formatScore(profile.financialHealth.score)}/${_formatScore(profile.financialHealth.maxScore)} • ${profile.financialHealth.statusText}',
               ),
               const SizedBox(width: 12),
               _buildBadge(
                 icon: Icons.trending_up,
                 color: Colors.blue,
                 label: 'Điểm tín dụng',
-                value: '745 • Hạng T',
+                value: profile.creditScore.score <= 0
+                    ? 'Chưa có dữ liệu'
+                    : '${_formatScore(profile.creditScore.score)} • ${profile.creditScore.tierText}',
               ),
             ],
           ),
