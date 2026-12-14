@@ -62,6 +62,8 @@ class Profile {
   final double monthlyincome;
   final FinancialHealthProfile financialHealth;
   final CreditScoreProfile creditScore;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   Profile({
     required this.id,
@@ -74,6 +76,8 @@ class Profile {
     required this.monthlyincome,
     this.financialHealth = const FinancialHealthProfile(),
     this.creditScore = const CreditScoreProfile(),
+    this.createdAt,
+    this.updatedAt,
   });
   //chuyển một object nhận từ backend trả về thành một object Profile
   factory Profile.fromJson(Map<String, dynamic> json) {
@@ -93,6 +97,10 @@ class Profile {
         json['financial_health'],
       ),
       creditScore: CreditScoreProfile.fromJson(json['credit_score']),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '')
+          ?.toLocal(),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '')
+          ?.toLocal(),
     );
   }
   //biến hồ sơ thành một json để gửi lên backend phục vụ việc update thông tin hồ sơ

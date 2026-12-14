@@ -547,6 +547,13 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
   }
 
   Widget _buildSystemData() {
+    String formatDate(DateTime? date) {
+      if (date == null) return '--';
+      final day = date.day.toString().padLeft(2, '0');
+      final month = date.month.toString().padLeft(2, '0');
+      return '$day/$month/${date.year}';
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -581,9 +588,15 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Column(
               children: [
-                _buildSystemRow('Ngày tạo tài khoản', '10/01/2024'),
+                _buildSystemRow(
+                  'Ngày tạo tài khoản',
+                  formatDate(widget.profile.createdAt),
+                ),
                 Divider(height: 1, color: Colors.grey.shade100),
-                _buildSystemRow('Ngày cập nhật gần nhất', '18/09/2026'),
+                _buildSystemRow(
+                  'Ngày cập nhật gần nhất',
+                  formatDate(widget.profile.updatedAt),
+                ),
               ],
             ),
           ),
