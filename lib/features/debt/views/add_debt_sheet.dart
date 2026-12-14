@@ -23,7 +23,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
     'FE Credit',
   ];
   String _selectedLender = 'VPBank';
-  String _selectedDebtType = 'CREDIT_CARD';
+  String _selectedDebtType = 'PERSONAL';
   final _totalAmountCtrl = TextEditingController(text: '100000000');
   final _remainingAmountCtrl = TextEditingController(text: '75000000');
   final _monthlyPaymentCtrl = TextEditingController(text: '-');
@@ -311,12 +311,6 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
                   spacing: 10,
                   runSpacing: 10,
                   children: [
-                    ChoiceChip(
-                      label: const Text('Vay tín chấp'),
-                      selected: _selectedDebtType == 'CREDIT_CARD', //biến kiểu bool quyết định thẻ này được chọn ko
-                      onSelected: (_) =>
-                          setState(() => _selectedDebtType = 'CREDIT_CARD'),
-                    ),
                     ChoiceChip(
                       label: const Text('Vay trả góp'),
                       selected: _selectedDebtType == 'INSTALLMENT',
