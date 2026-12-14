@@ -14,6 +14,9 @@ class EditExpenseFormCard extends StatefulWidget {
   final VoidCallback onPickDate;
   final String helperHint;
   final Map<String, String> serverErrors;
+  final TextEditingController? nameController;
+  final bool isEssential;
+  final ValueChanged<bool>? onEssentialChanged;
 
   const EditExpenseFormCard({
     super.key,
@@ -27,6 +30,9 @@ class EditExpenseFormCard extends StatefulWidget {
     required this.onPickDate,
     this.helperHint = 'Hạn mức danh mục còn lại: 6.000.000 đ trong tháng',
     this.serverErrors = const {},
+    this.nameController,
+    this.isEssential = false,
+    this.onEssentialChanged,
   });
 
   @override
@@ -110,6 +116,42 @@ class _EditExpenseFormCardState extends State<EditExpenseFormCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Tên giao dịch
+          if (widget.nameController != null) ...[
+            _sectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _label('Tên giao dịch', required: true),
+                  TextFormField(
+                    controller: widget.nameController,
+                    maxLength: 50,
+                    buildCounter: (
+                      context, {
+                      required currentLength,
+                      required isFocused,
+                      maxLength,
+                    }) =>
+                        null,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor:
+                          AppTheme.primaryColor.withValues(alpha: 0.06),
+                      errorText: widget.serverErrors['name'],
+                    ),
+                    validator: (val) {
+                      if ((val ?? '').trim().isEmpty) {
+                        return 'Tên chi tiêu không được để trống';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+
           // Số tiền chi tiêu
           _sectionCard(
             child: Column(
@@ -215,7 +257,10 @@ class _EditExpenseFormCardState extends State<EditExpenseFormCard> {
               children: [
                 _label('Danh mục', required: true),
                 DropdownButtonFormField<String>(
-                  value: widget.selectedCategoryId,
+                  value: widget.categories
+                          .any((c) => c.id == widget.selectedCategoryId)
+                      ? widget.selectedCategoryId
+                      : null,
                   icon: const Icon(
                     Icons.arrow_drop_down,
                     color: AppTheme.textPrimary,
@@ -354,6 +399,41 @@ class _EditExpenseFormCardState extends State<EditExpenseFormCard> {
               ],
             ),
           ),
+          if (widget.onEssentialChanged != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              decoration: BoxDecoration(
+                color: AppTheme.cardColor,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.borderColor),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: SwitchListTile(
+                  value: widget.isEssential,
+                  onChanged: widget.onEssentialChanged,
+                  title: const Text(
+                    'Chi tiêu thiết yếu',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    widget.serverErrors['is_essential'] ??
+                        'Bật nếu là khoản cần thiết như ăn uống, nhà ở, đi lại',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: widget.serverErrors['is_essential'] != null
+                          ? AppTheme.errorColor
+                          : AppTheme.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

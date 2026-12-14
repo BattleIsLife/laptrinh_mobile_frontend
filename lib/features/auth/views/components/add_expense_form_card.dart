@@ -16,6 +16,8 @@ class AddExpenseFormCard extends StatefulWidget {
   final ValueChanged<String?> onCategoryChanged;
   final VoidCallback onPickDate;
   final Map<String, String> serverErrors;
+  final bool isEssential;
+  final ValueChanged<bool>? onEssentialChanged;
 
   const AddExpenseFormCard({
     super.key,
@@ -29,6 +31,8 @@ class AddExpenseFormCard extends StatefulWidget {
     required this.onCategoryChanged,
     required this.onPickDate,
     this.serverErrors = const {},
+    this.isEssential = false,
+    this.onEssentialChanged,
   });
 
   @override
@@ -152,6 +156,39 @@ class _AddExpenseFormCardState extends State<AddExpenseFormCard> {
               color: AppTheme.textSecondary,
               height: 1.35,
             ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // Tên giao dịch
+          _fieldHeader('Tên giao dịch', required: true),
+
+          TextFormField(
+            controller: widget.titleController,
+            maxLength: 50,
+            buildCounter: (
+              context, {
+              required currentLength,
+              required isFocused,
+              maxLength,
+            }) =>
+                null,
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppTheme.textPrimary,
+            ),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: AppTheme.cardColor,
+              hintText: 'Ví dụ: Ăn sáng',
+              errorText: widget.serverErrors['name'],
+            ),
+            validator: (val) {
+              if ((val ?? '').trim().isEmpty) {
+                return 'Tên chi tiêu không được để trống';
+              }
+              return null;
+            },
           ),
 
           const SizedBox(height: 14),
@@ -437,7 +474,41 @@ class _AddExpenseFormCardState extends State<AddExpenseFormCard> {
             ),
           ),
 
-         
+          if (widget.onEssentialChanged != null) ...[
+            const SizedBox(height: 14),
+            Container(
+              decoration: BoxDecoration(
+                color: AppTheme.cardColor,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.borderColor),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: SwitchListTile(
+                  value: widget.isEssential,
+                  onChanged: widget.onEssentialChanged,
+                  title: const Text(
+                    'Chi tiêu thiết yếu',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    widget.serverErrors['is_essential'] ??
+                        'Bật nếu là khoản cần thiết như ăn uống, nhà ở, đi lại',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: widget.serverErrors['is_essential'] != null
+                          ? AppTheme.errorColor
+                          : AppTheme.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

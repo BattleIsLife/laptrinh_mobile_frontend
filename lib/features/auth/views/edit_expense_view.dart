@@ -30,6 +30,7 @@ class _EditExpenseViewState extends State<EditExpenseView> {
 
   late DateTime _selectedDate;
   String? _selectedCategoryId;
+  late bool _isEssential;
 
   @override
   void initState() {
@@ -41,6 +42,7 @@ class _EditExpenseViewState extends State<EditExpenseView> {
     _amountController = TextEditingController(text: initialDigits);
 
     _selectedDate = _parseInitialDate(widget.expense.transactionDate);
+    _isEssential = widget.expense.isEssential ?? false;
     _dateController =
         TextEditingController(text: _formatDisplayDate(_selectedDate));
     _noteController =
@@ -150,6 +152,7 @@ class _EditExpenseViewState extends State<EditExpenseView> {
       categoryId: selectedCat.id,
       categoryName: selectedCat.name,
       transactionDate: _formatApiDate(_selectedDate),
+      isEssential: _isEssential,
       description: _noteController.text,
       refreshMonth: _selectedDate.month,
       refreshYear: _selectedDate.year,
@@ -267,19 +270,27 @@ class _EditExpenseViewState extends State<EditExpenseView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                EditExpenseFormCard(
-                  formKey: _formKey,
-                  amountController: _amountController,
-                  dateController: _dateController,
-                  noteController: _noteController,
-                  categories: _controller.categories,
-                  selectedCategoryId: _selectedCategoryId,
-                  onCategoryChanged: (val) {
-                    setState(() => _selectedCategoryId = val);
-                  },
-                  onPickDate: _pickDate,
-                  serverErrors: _controller.fieldErrors,
-                ),
+              EditExpenseFormCard(
+  formKey: _formKey,
+  amountController: _amountController,
+  dateController: _dateController,
+  noteController: _noteController,
+  categories: _controller.categories,
+  selectedCategoryId: _selectedCategoryId,
+  onCategoryChanged: (val) {
+    setState(() => _selectedCategoryId = val);
+  },
+  onPickDate: _pickDate,
+  serverErrors: _controller.fieldErrors,
+
+  // Chi tiêu thiết yếu
+  isEssential: _isEssential,
+  onEssentialChanged: (value) {
+    setState(() {
+      _isEssential = value;
+    });
+  },
+),
                 const SizedBox(height: 18),
                 AppButton(
                   text: 'Lưu thay đổi',

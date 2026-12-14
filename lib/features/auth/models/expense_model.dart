@@ -117,14 +117,23 @@ class ExpenseStatisticModel {
       });
     }
 
-    final essential = json['essential'];
+    // Backend thực tế trả 'essential_rate', tài liệu ghi 'essential'.
+    // Giá trị có thể là {rate, amount} hoặc chỉ là một con số tỷ lệ.
+    final essential = json['essential_rate'] ?? json['essential'];
+    final total = _toDouble(json['total_expense']);
+    final essentialRate = essential is Map
+        ? _toDouble(essential['rate'])
+        : _toDouble(essential);
+    final essentialAmount = essential is Map && essential['amount'] != null
+        ? _toDouble(essential['amount'])
+        : total * essentialRate / 100;
 
     return ExpenseStatisticModel(
       totalExpense: (json['total_expense'] ?? '0').toString(),
       points: points,
       structure: structure,
-      essentialRate: essential is Map ? _toDouble(essential['rate']) : 0,
-      essentialAmount: essential is Map ? _toDouble(essential['amount']) : 0,
+      essentialRate: essentialRate,
+      essentialAmount: essentialAmount,
     );
   }
 }

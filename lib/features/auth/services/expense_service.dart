@@ -126,7 +126,7 @@ class HttpExpenseService implements ExpenseService {
       '/api/expense/statistic',
       queryParams: {'month': month, 'year': year},
     );
-
+print('essential = ${response['essential']} | ${response.keys}');
     return ExpenseStatisticModel.fromJson(response);
   }
 

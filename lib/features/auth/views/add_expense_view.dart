@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_button.dart';
@@ -26,12 +27,20 @@ class _AddExpenseViewState extends State<AddExpenseView> {
   DateTime _selectedDate = DateTime.now();
   String? _selectedCategoryId;
 
+  // Trạng thái chi tiêu thiết yếu
+  bool _isEssential = false;
+
   @override
   void initState() {
     super.initState();
+
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? ExpenseController();
-    _dateController = TextEditingController(text: _formatDisplayDate(_selectedDate));
+
+    _dateController = TextEditingController(
+      text: _formatDisplayDate(_selectedDate),
+    );
+
     _controller.loadCategories();
   }
 
@@ -41,9 +50,11 @@ class _AddExpenseViewState extends State<AddExpenseView> {
     _amountController.dispose();
     _noteController.dispose();
     _dateController.dispose();
+
     if (_ownsController) {
       _controller.dispose();
     }
+
     super.dispose();
   }
 
@@ -51,6 +62,7 @@ class _AddExpenseViewState extends State<AddExpenseView> {
     final mm = date.month.toString().padLeft(2, '0');
     final dd = date.day.toString().padLeft(2, '0');
     final yyyy = date.year.toString();
+
     return '$mm/$dd/$yyyy';
   }
 
@@ -58,6 +70,7 @@ class _AddExpenseViewState extends State<AddExpenseView> {
     final yyyy = date.year.toString();
     final mm = date.month.toString().padLeft(2, '0');
     final dd = date.day.toString().padLeft(2, '0');
+
     return '$yyyy-$mm-$dd';
   }
 
@@ -68,6 +81,7 @@ class _AddExpenseViewState extends State<AddExpenseView> {
       firstDate: DateTime(1901, 1, 1),
       lastDate: DateTime(2100, 12, 31),
     );
+
     if (picked != null) {
       setState(() {
         _selectedDate = picked;
@@ -88,6 +102,7 @@ class _AddExpenseViewState extends State<AddExpenseView> {
       categoryId: selectedCat.id,
       categoryName: selectedCat.name,
       transactionDate: _formatApiDate(_selectedDate),
+        isEssential: _isEssential, // Bổ sung dòng này
       title: _titleController.text,
       description: _noteController.text,
       refreshMonth: _selectedDate.month,
@@ -95,6 +110,7 @@ class _AddExpenseViewState extends State<AddExpenseView> {
     );
 
     if (!mounted) return;
+
     if (created != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -102,6 +118,7 @@ class _AddExpenseViewState extends State<AddExpenseView> {
           backgroundColor: AppTheme.successColor,
         ),
       );
+
       Navigator.of(context).pop(created);
     } else if (_controller.errorMessage != null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -115,6 +132,7 @@ class _AddExpenseViewState extends State<AddExpenseView> {
 
   void _handleCancel() {
     _controller.clearFormErrors();
+
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop(false);
     }
@@ -126,13 +144,19 @@ class _AddExpenseViewState extends State<AddExpenseView> {
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
+          icon: const Icon(
+            Icons.arrow_back,
+            color: AppTheme.textPrimary,
+          ),
           onPressed: _handleCancel,
         ),
         title: const Text('Thêm Chi Tiêu'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.more_vert, color: AppTheme.textPrimary),
+            icon: const Icon(
+              Icons.more_vert,
+              color: AppTheme.textPrimary,
+            ),
             onPressed: () {},
           ),
           Padding(
@@ -165,25 +189,45 @@ class _AddExpenseViewState extends State<AddExpenseView> {
                   noteController: _noteController,
                   categories: _controller.categories,
                   selectedCategoryId: _selectedCategoryId,
+
                   onCategoryChanged: (val) {
-                    setState(() => _selectedCategoryId = val);
+                    setState(() {
+                      _selectedCategoryId = val;
+                    });
                   },
+
                   onPickDate: _pickDate,
+
+                  // Trạng thái chi tiêu thiết yếu
+                  isEssential: _isEssential,
+                  onEssentialChanged: (value) {
+                    setState(() {
+                      _isEssential = value;
+                    });
+                  },
+
                   serverErrors: _controller.fieldErrors,
                 ),
+
                 const SizedBox(height: 18),
+
                 AppButton(
                   text: 'Lưu chi tiêu',
                   icon: Icons.save_outlined,
                   isLoading: _controller.isSubmitting,
                   onPressed: _handleSave,
                 ),
+
                 const SizedBox(height: 10),
+
                 AppButton(
                   text: 'Hủy',
-                  backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  backgroundColor:
+                      AppTheme.primaryColor.withValues(alpha: 0.1),
                   textColor: AppTheme.primaryDark,
-                  onPressed: _controller.isSubmitting ? null : _handleCancel,
+                  onPressed: _controller.isSubmitting
+                      ? null
+                      : _handleCancel,
                 ),
               ],
             ),
