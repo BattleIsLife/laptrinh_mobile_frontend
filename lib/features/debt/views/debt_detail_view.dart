@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/currency_formatter.dart';
 import '../controllers/debt_payment_controller.dart';
 import '../controllers/debt_controller.dart';
 import '../models/payment.dart';
@@ -59,10 +60,7 @@ class _DebtDetailViewState extends State<DebtDetailView> {
   }
 
   String formatVnd(double amount) {
-    return amount.round().toString().replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (m) => '${m[1]}.',
-    );
+    return formatVndAmount(amount);
   }
 
   @override

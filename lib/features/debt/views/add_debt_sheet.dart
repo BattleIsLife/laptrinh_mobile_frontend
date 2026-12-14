@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/currency_formatter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../models/debt.dart';
 import '../controllers/debt_controller.dart';
@@ -38,13 +39,6 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
     _monthlyPaymentCtrl.dispose();
     _interestRateCtrl.dispose();
     super.dispose();
-  }
-
-  String formatVnd(double amount) {
-    return amount.round().toString().replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (m) => '${m[1]}.',
-    );
   }
 
   int _countInstallments() {
@@ -94,7 +88,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
 
     setState(() {
       _estimatedMonthly = rounded;
-      _monthlyPaymentCtrl.text = formatVnd(rounded);
+      _monthlyPaymentCtrl.text = formatVndAmount(rounded);
     });
   }
 

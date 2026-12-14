@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/theme/app_theme.dart';
 
 import '../../models/debt.dart';
@@ -9,10 +10,7 @@ class DebtListBody extends StatelessWidget {
   final ValueChanged<Debt> onDebtTap;
   const DebtListBody({super.key, required this.onDebtTap, required this.debts});
   String formatVnd(double amount) {
-    return amount.round().toString().replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (m) => '${m[1]}.',
-    );
+    return formatVndAmount(amount);
   }
 
   @override

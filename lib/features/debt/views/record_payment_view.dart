@@ -4,6 +4,7 @@ import '../models/debt.dart';
 import '../models/payment.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../controllers/debt_payment_controller.dart';
 
 class RecordPaymentView extends StatefulWidget {
@@ -29,13 +30,13 @@ class _RecordPaymentViewState extends State<RecordPaymentView> {
   @override
   void initState() {
     super.initState();
+    final remainingMinorUnits =
+        (widget.payment.amountDue * 100).round() -
+        (widget.payment.amountPaid * 100).round();
     final remainingForPeriod =
-        (widget.payment.amountDue - widget.payment.amountPaid).clamp(
-          0.0,
-          double.infinity,
-        );
+        (remainingMinorUnits < 0 ? 0 : remainingMinorUnits) / 100;
     _amountCtrl = TextEditingController(
-      text: remainingForPeriod.toStringAsFixed(0),
+      text: formatAmountForInput(remainingForPeriod),
     );
   }
 
@@ -284,7 +285,9 @@ class _RecordPaymentViewState extends State<RecordPaymentView> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _amountCtrl,
-                  keyboardType: TextInputType.number,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(suffixText: 'đ'),
                 ),

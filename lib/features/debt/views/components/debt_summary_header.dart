@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/features/debt/controllers/debt_controller.dart';
 
+import '../../../../core/utils/currency_formatter.dart';
 import '../../views/add_debt_sheet.dart';
 
 import '../../models/debt.dart';
@@ -16,10 +17,7 @@ class DebtSummaryHeader extends StatelessWidget {
     required this.debtController,
   });
   String formatVnd(double amount) {
-    return amount.round().toString().replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (m) => '${m[1]}.',
-    );
+    return formatVndAmount(amount);
   }
 
   @override

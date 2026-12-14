@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/utils/currency_formatter.dart';
 import '../../models/payment.dart';
 import '../../../../core/theme/app_theme.dart';
 
@@ -112,7 +113,7 @@ class PaymentPeriodList extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            '${payment.amountDue.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}đ',
+                            '${formatVndAmount(payment.amountDue)} đ',
                             style: const TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.bold,

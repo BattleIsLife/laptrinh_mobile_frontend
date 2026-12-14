@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../models/payment.dart';
 
@@ -21,10 +22,7 @@ class _PaymentHistoryListState extends State<PaymentHistoryList> {
   bool _showAll = false;
 
   String _formatVnd(double amount) {
-    return amount.round().toString().replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (m) => '${m[1]}.',
-    );
+    return formatVndAmount(amount);
   }
 
   String _formatDate(DateTime date) {
