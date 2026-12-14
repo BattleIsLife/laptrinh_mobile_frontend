@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,6 +7,7 @@ import '../controllers/expense_controller.dart';
 import '../models/expense_model.dart';
 import 'add_expense_view.dart';
 import 'edit_expense_view.dart';
+import 'budget_list_view.dart';
 
 class ExpenseListView extends StatefulWidget {
   const ExpenseListView({super.key});
@@ -26,15 +26,18 @@ class _ExpenseListViewState extends State<ExpenseListView> {
   static const int _collapsedCount = 3;
   bool _showAllStructure = false;
 
+  static const int _collapsedCategoryCount = 4;
+  bool _showAllCategories = false;
+
   static const List<Color> _categoryPalette = [
-    Color(0xFFF97316), // cam
-    Color(0xFF3B82F6), // xanh dương
-    Color(0xFF10B981), // xanh lá
-    Color(0xFF8B5CF6), // tím
-    Color(0xFFEC4899), // hồng
-    Color(0xFF06B6D4), // xanh ngọc
-    Color(0xFFEAB308), // vàng
-    Color(0xFF64748B), // xám
+    Color(0xFFF97316),
+    Color(0xFF3B82F6),
+    Color(0xFF10B981),
+    Color(0xFF8B5CF6),
+    Color(0xFFEC4899),
+    Color(0xFF06B6D4),
+    Color(0xFFEAB308),
+    Color(0xFF64748B),
   ];
 
   static const Color _essentialColor = Color(0xFF10B981);
@@ -56,6 +59,15 @@ class _ExpenseListViewState extends State<ExpenseListView> {
     _searchController.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  // Điều hướng đến trang ngân sách chi tiêu.
+  void _openBudget() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const BudgetListView(),
+      ),
+    );
   }
 
   String _formatMoney(String raw) {
@@ -355,19 +367,21 @@ class _ExpenseListViewState extends State<ExpenseListView> {
     );
   }
 
-  /// Ô tìm kiếm, nút lọc, sắp xếp và chip danh mục.
+  /// Ô tìm kiếm, nút lọc, sắp xếp và chip danh mục có thể thu gọn / mở rộng.
   Widget _buildSearchAndFilter() {
     final selected = _controller.selectedCategoryIds;
     final filterCount = _controller.advancedFilterCount;
+    final categories = _controller.categories;
+    final hasMoreCategories = categories.length > _collapsedCategoryCount;
+    final visibleCategories = _showAllCategories
+        ? categories
+        : categories.take(_collapsedCategoryCount).toList();
 
     Widget chip(String label, bool isSelected, VoidCallback onTap) {
-      return Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: FilterChip(
-          label: Text(label, style: const TextStyle(fontSize: 12)),
-          selected: isSelected,
-          onSelected: (_) => onTap(),
-        ),
+      return FilterChip(
+        label: Text(label, style: const TextStyle(fontSize: 12)),
+        selected: isSelected,
+        onSelected: (_) => onTap(),
       );
     }
 
@@ -406,7 +420,10 @@ class _ExpenseListViewState extends State<ExpenseListView> {
               icon: Badge(
                 isLabelVisible: filterCount > 0,
                 label: Text('$filterCount'),
-                child: const Icon(Icons.tune, color: AppTheme.primaryDark),
+                child: const Icon(
+                  Icons.tune,
+                  color: AppTheme.primaryDark,
+                ),
               ),
             ),
             IconButton(
@@ -424,23 +441,77 @@ class _ExpenseListViewState extends State<ExpenseListView> {
           ],
         ),
         const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              chip(
-                'Tất cả',
-                selected.isEmpty,
-                () => _controller.toggleCategory(null),
-              ),
-              for (final c in _controller.categories)
-                chip(
-                  c.name,
-                  selected.contains(c.id),
-                  () => _controller.toggleCategory(c.id),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: _showAllCategories
+                  ? Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        chip(
+                          'Tất cả',
+                          selected.isEmpty,
+                          () => _controller.toggleCategory(null),
+                        ),
+                        for (final c in visibleCategories)
+                          chip(
+                            c.name,
+                            selected.contains(c.id),
+                            () => _controller.toggleCategory(c.id),
+                          ),
+                      ],
+                    )
+                  : SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          chip(
+                            'Tất cả',
+                            selected.isEmpty,
+                            () => _controller.toggleCategory(null),
+                          ),
+                          for (final c in visibleCategories) ...[
+                            const SizedBox(width: 8),
+                            chip(
+                              c.name,
+                              selected.contains(c.id),
+                              () => _controller.toggleCategory(c.id),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+            ),
+            if (hasMoreCategories) ...[
+              const SizedBox(width: 6),
+              TextButton.icon(
+                onPressed: () => setState(
+                  () => _showAllCategories = !_showAllCategories,
                 ),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                ),
+                icon: Icon(
+                  _showAllCategories
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
+                  size: 16,
+                ),
+                label: Text(
+                  _showAllCategories
+                      ? 'Thu gọn'
+                      : '+${categories.length - _collapsedCategoryCount}',
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
             ],
-          ),
+          ],
         ),
       ],
     );
@@ -508,6 +579,76 @@ class _ExpenseListViewState extends State<ExpenseListView> {
     }
   }
 
+  // Thẻ điều hướng ngân sách chi tiêu.
+  Widget _buildBudgetNavigation() {
+    return Material(
+      color: AppTheme.cardColor,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: _openBudget,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 13,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: AppTheme.primaryColor.withValues(alpha: 0.25),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(
+                  Icons.account_balance_wallet_outlined,
+                  color: AppTheme.primaryColor,
+                  size: 21,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ngân sách chi tiêu',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Quản lý hạn mức chi tiêu theo danh mục',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 15,
+                color: AppTheme.primaryDark,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -552,7 +693,8 @@ class _ExpenseListViewState extends State<ExpenseListView> {
         builder: (context, _) {
           final stat = _controller.statistic;
 
-          final essentialRate = stat.essentialRate.clamp(0.0, 100.0) / 100;
+          final essentialRate =
+              stat.essentialRate.clamp(0.0, 100.0) / 100;
 
           final discretionaryPercent =
               (100 - (essentialRate * 100)).round().clamp(0, 100);
@@ -562,7 +704,7 @@ class _ExpenseListViewState extends State<ExpenseListView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Hàng chọn tháng + nút Thêm mới
+                // Hàng chọn tháng + nút Thêm mới.
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -620,9 +762,14 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                   ],
                 ),
 
+                const SizedBox(height: 12),
+
+                // Nút điều hướng đến trang ngân sách.
+                _buildBudgetNavigation(),
+
                 const SizedBox(height: 14),
 
-                // Card thống kê chi tiêu
+                // Card thống kê chi tiêu.
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -697,7 +844,7 @@ class _ExpenseListViewState extends State<ExpenseListView> {
 
                       const SizedBox(height: 8),
 
-                      // Biểu đồ lấy dữ liệu thật từ API
+                      // Biểu đồ lấy dữ liệu thật từ API.
                       SizedBox(
                         height: 115,
                         width: double.infinity,
@@ -826,7 +973,7 @@ class _ExpenseListViewState extends State<ExpenseListView> {
 
                 const SizedBox(height: 18),
 
-                // Tiêu đề danh sách
+                // Tiêu đề danh sách.
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: const [
@@ -928,13 +1075,10 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                                 size: 21,
                               ),
                             ),
-
                             const SizedBox(width: 12),
-
                             Expanded(
                               child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     title,
@@ -946,14 +1090,11 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                                       color: AppTheme.textPrimary,
                                     ),
                                   ),
-
                                   const SizedBox(height: 5),
-
                                   Row(
                                     children: [
                                       Container(
-                                        padding:
-                                            const EdgeInsets.symmetric(
+                                        padding: const EdgeInsets.symmetric(
                                           horizontal: 8,
                                           vertical: 2,
                                         ),
@@ -972,9 +1113,7 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                                           ),
                                         ),
                                       ),
-
                                       const SizedBox(width: 8),
-
                                       if (item.isEssential == true) ...[
                                         const Text(
                                           'Thiết yếu',
@@ -986,7 +1125,6 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                                         ),
                                         const SizedBox(width: 8),
                                       ],
-
                                       Text(
                                         _formatDisplayDate(
                                           item.transactionDate,
@@ -1001,9 +1139,7 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                                 ],
                               ),
                             ),
-
                             const SizedBox(width: 8),
-
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
@@ -1046,7 +1182,6 @@ class _ExpenseListViewState extends State<ExpenseListView> {
           );
         },
       ),
-
       bottomNavigationBar: SafeArea(
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -1100,11 +1235,17 @@ class _FilterSheetState extends State<_FilterSheet> {
   void _apply() {
     final min = int.tryParse(_min.text);
     final max = int.tryParse(_max.text);
+
     if (min != null && max != null && min > max) {
-      setState(() => _error = 'Số tiền từ phải nhỏ hơn hoặc bằng số tiền đến');
+      setState(() {
+        _error = 'Số tiền từ phải nhỏ hơn hoặc bằng số tiền đến';
+      });
       return;
     }
-    Navigator.of(context).pop(_FilterResult(_isEssential, min, max));
+
+    Navigator.of(context).pop(
+      _FilterResult(_isEssential, min, max),
+    );
   }
 
   Widget _choice(String label, bool? value) => ChoiceChip(
@@ -1122,7 +1263,10 @@ class _FilterSheetState extends State<_FilterSheet> {
             FilteringTextInputFormatter.digitsOnly,
             LengthLimitingTextInputFormatter(13),
           ],
-          decoration: InputDecoration(labelText: label, suffixText: 'đ'),
+          decoration: InputDecoration(
+            labelText: label,
+            suffixText: 'đ',
+          ),
         ),
       );
 
@@ -1141,7 +1285,10 @@ class _FilterSheetState extends State<_FilterSheet> {
         children: [
           const Text(
             'Bộ lọc',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -1165,7 +1312,9 @@ class _FilterSheetState extends State<_FilterSheet> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 _error!,
-                style: const TextStyle(color: AppTheme.errorColor),
+                style: const TextStyle(
+                  color: AppTheme.errorColor,
+                ),
               ),
             ),
           const SizedBox(height: 16),
@@ -1179,7 +1328,10 @@ class _FilterSheetState extends State<_FilterSheet> {
                 child: const Text('Xóa lọc'),
               ),
               const SizedBox(width: 8),
-              FilledButton(onPressed: _apply, child: const Text('Áp dụng')),
+              FilledButton(
+                onPressed: _apply,
+                child: const Text('Áp dụng'),
+              ),
             ],
           ),
         ],
@@ -1254,8 +1406,7 @@ class _ExpenseChartPainter extends CustomPainter {
           ? size.width / 2
           : i * size.width / (values.length - 1);
 
-      final normalizedValue =
-          (values[i] - minValue) / effectiveRange;
+      final normalizedValue = (values[i] - minValue) / effectiveRange;
 
       final y = topPad + chartHeight * (1 - normalizedValue);
 

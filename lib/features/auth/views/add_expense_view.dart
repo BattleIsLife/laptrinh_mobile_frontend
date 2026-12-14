@@ -102,7 +102,7 @@ class _AddExpenseViewState extends State<AddExpenseView> {
       categoryId: selectedCat.id,
       categoryName: selectedCat.name,
       transactionDate: _formatApiDate(_selectedDate),
-        isEssential: _isEssential, // Bổ sung dòng này
+        isEssential: _isEssential,
       title: _titleController.text,
       description: _noteController.text,
       refreshMonth: _selectedDate.month,

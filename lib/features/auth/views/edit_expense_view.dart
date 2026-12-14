@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_button.dart';
 import '../controllers/expense_controller.dart';
@@ -9,11 +10,7 @@ class EditExpenseView extends StatefulWidget {
   final ExpenseModel expense;
   final ExpenseController? controller;
 
-  const EditExpenseView({
-    super.key,
-    required this.expense,
-    this.controller,
-  });
+  const EditExpenseView({super.key, required this.expense, this.controller});
 
   @override
   State<EditExpenseView> createState() => _EditExpenseViewState();
@@ -43,10 +40,12 @@ class _EditExpenseViewState extends State<EditExpenseView> {
 
     _selectedDate = _parseInitialDate(widget.expense.transactionDate);
     _isEssential = widget.expense.isEssential ?? false;
-    _dateController =
-        TextEditingController(text: _formatDisplayDate(_selectedDate));
-    _noteController =
-        TextEditingController(text: widget.expense.description ?? '');
+    _dateController = TextEditingController(
+      text: _formatDisplayDate(_selectedDate),
+    );
+    _noteController = TextEditingController(
+      text: widget.expense.description ?? '',
+    );
 
     _controller.loadCategories().then((_) {
       if (!mounted) return;
@@ -270,27 +269,27 @@ class _EditExpenseViewState extends State<EditExpenseView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-              EditExpenseFormCard(
-  formKey: _formKey,
-  amountController: _amountController,
-  dateController: _dateController,
-  noteController: _noteController,
-  categories: _controller.categories,
-  selectedCategoryId: _selectedCategoryId,
-  onCategoryChanged: (val) {
-    setState(() => _selectedCategoryId = val);
-  },
-  onPickDate: _pickDate,
-  serverErrors: _controller.fieldErrors,
+                EditExpenseFormCard(
+                  formKey: _formKey,
+                  amountController: _amountController,
+                  dateController: _dateController,
+                  noteController: _noteController,
+                  categories: _controller.categories,
+                  selectedCategoryId: _selectedCategoryId,
+                  onCategoryChanged: (val) {
+                    setState(() => _selectedCategoryId = val);
+                  },
+                  onPickDate: _pickDate,
+                  serverErrors: _controller.fieldErrors,
 
-  // Chi tiêu thiết yếu
-  isEssential: _isEssential,
-  onEssentialChanged: (value) {
-    setState(() {
-      _isEssential = value;
-    });
-  },
-),
+                  // Chi tiêu thiết yếu
+                  isEssential: _isEssential,
+                  onEssentialChanged: (value) {
+                    setState(() {
+                      _isEssential = value;
+                    });
+                  },
+                ),
                 const SizedBox(height: 18),
                 AppButton(
                   text: 'Lưu thay đổi',
