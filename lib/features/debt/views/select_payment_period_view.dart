@@ -46,11 +46,22 @@ class _SelectPaymentPeriodViewState extends State<SelectPaymentPeriodView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 60,
+        backgroundColor: const Color(0xFFF7F8FC),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: false,
+        titleSpacing: 8,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
           icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A)),
         ),
         title: const Text('Chọn Kỳ Thanh Toán'),
+        titleTextStyle: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF0F172A),
+        ),
       ),
       body: ListenableBuilder(
         listenable: widget.debtPaymentController,

@@ -24,7 +24,10 @@ class Finance {
   factory Finance.fromJson(Map<String, dynamic> json) {
     return Finance(
       net_cash_flow:
-          double.tryParse(json['netCashFlow']?.toString() ?? '') ?? 0.0,
+          double.tryParse(
+            (json['net_cash_flow'] ?? json['netCashFlow'])?.toString() ?? '',
+          ) ??
+          0.0,
       total_income:
           double.tryParse(json['total_income']?.toString() ?? '') ?? 0.0,
       total_expense:

@@ -86,23 +86,38 @@ class _RecordPaymentViewState extends State<RecordPaymentView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 60,
+        backgroundColor: const Color(0xFFF7F8FC),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: false,
+        titleSpacing: 8,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
           icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A)),
         ),
         title: const Text('Ghi nhận thanh toán'),
+        titleTextStyle: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF0F172A),
+        ),
         actions: [
           IconButton(
             onPressed: () {},
             icon: const Icon(Icons.more_vert, color: Color(0xFF0F172A)),
           ),
           Container(
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsets.only(right: 16),
             decoration: const BoxDecoration(
-              color: Color(0xFF2563EB),
+              color: Color(0xFF1E40AF),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.person, color: Colors.white, size: 32),
+            child: const Icon(
+              Icons.person_outline,
+              color: Colors.white,
+              size: 18,
+            ),
           ),
         ],
       ),

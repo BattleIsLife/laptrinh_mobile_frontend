@@ -69,6 +69,10 @@ class _DebtDetailViewState extends State<DebtDetailView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 60,
+        backgroundColor: const Color(0xFFF7F8FC),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
           icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A)),
@@ -82,9 +86,9 @@ class _DebtDetailViewState extends State<DebtDetailView> {
           const Padding(
             padding: EdgeInsets.only(right: 12),
             child: CircleAvatar(
-              radius: 10,
-              backgroundColor: Color(0xFF1E3A8A),
-              child: Icon(Icons.person, size: 12, color: Colors.white),
+              radius: 16,
+              backgroundColor: Color(0xFF1E40AF),
+              child: Icon(Icons.person_outline, size: 18, color: Colors.white),
             ),
           ),
         ],

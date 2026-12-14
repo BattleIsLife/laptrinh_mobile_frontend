@@ -11,8 +11,14 @@ import 'components/monthly_finance_card.dart';
 class HomepageView extends StatefulWidget {
   final String? token;
   final DashboardController? controller;
+  final VoidCallback? onProfileTap;
 
-  const HomepageView({super.key, this.token, this.controller});
+  const HomepageView({
+    super.key,
+    this.token,
+    this.controller,
+    this.onProfileTap,
+  });
 
   @override
   State<HomepageView> createState() => _HomepageViewState();
@@ -115,7 +121,6 @@ class _HomepageViewState extends State<HomepageView> {
   }
 
   Widget _buildTopBar(DashboardUserInfo? userInfo) {
-    final unread = userInfo?.unreadNotifications ?? 0;
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -143,38 +148,11 @@ class _HomepageViewState extends State<HomepageView> {
             ),
           ),
           const Spacer(),
-          Stack(
-            children: [
-              IconButton(
-                icon: const Icon(
-                  Icons.notifications_outlined,
-                  color: AppTheme.textPrimary,
-                ),
-                onPressed: () {},
-              ),
-              if (unread > 0)
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFEF4444),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      unread > 99 ? '99+' : '$unread',
-                      style: const TextStyle(
-                        fontSize: 9,
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          InkWell(
+            onTap: widget.onProfileTap,
+            customBorder: const CircleBorder(),
+            child: _buildAvatar(userInfo?.fullName, radius: 18),
           ),
-          _buildAvatar(userInfo?.fullName, radius: 18),
         ],
       ),
     );

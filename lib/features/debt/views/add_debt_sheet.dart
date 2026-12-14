@@ -224,10 +224,26 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 60,
+        backgroundColor: const Color(0xFFF7F8FC),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
+        actions: const [
+          Icon(Icons.more_vert, color: Color(0xFF475569)),
+          SizedBox(width: 12),
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: CircleAvatar(
+              radius: 16,
+              backgroundColor: Color(0xFF1E40AF),
+              child: Icon(Icons.person_outline, color: Colors.white, size: 18),
+            ),
+          ),
+        ],
       ),
       body: ListenableBuilder(
         listenable: widget.debtController,

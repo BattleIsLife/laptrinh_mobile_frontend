@@ -38,12 +38,23 @@ class _MainScreenState extends State<MainScreen> {
     _profileController = ProfileController(token: widget.token);
     _financeController = FinanceController(token: widget.token);
     _pages = [
-      HomepageView(controller: _dashboardController), // 0 - Tổng quan
-      FinanceView(financeController: _financeController), // 1 - Tài chính
+      HomepageView(
+        controller: _dashboardController,
+        onProfileTap: _openProfile,
+      ), // 0 - Tổng quan
+      FinanceView(
+        financeController: _financeController,
+        onProfileTap: _openProfile,
+      ), // 1 - Tài chính
       CreditScoreView(), // 2 - Tín dụng
       HealthScoreView(controller: _healthScoreController), // 3 - Sức khỏe
       ProfileView(profileController: _profileController), // 4 - Cá nhân
     ];
+  }
+
+  void _openProfile() {
+    setState(() => _currentIndex = 4);
+    _profileController.loadprofile();
   }
 
   @override

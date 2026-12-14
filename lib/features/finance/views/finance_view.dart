@@ -7,7 +7,13 @@ import '../controllers/finance_controller.dart';
 
 class FinanceView extends StatefulWidget {
   final FinanceController financeController;
-  const FinanceView({super.key, required this.financeController});
+  final VoidCallback? onProfileTap;
+
+  const FinanceView({
+    super.key,
+    required this.financeController,
+    this.onProfileTap,
+  });
   @override
   State<FinanceView> createState() => _FinanceViewState();
 }
@@ -23,19 +29,50 @@ class _FinanceViewState extends State<FinanceView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        leading: Padding(padding: const EdgeInsets.all(8)), //căn trái
-        title: const Text('Quản lý tài chính'),
-        actions: [
-          //căn phải
-          IconButton(
-            onPressed: () => {},
-            icon: const Icon(Icons.notifications_outlined),
+        automaticallyImplyLeading: false,
+        toolbarHeight: 64,
+        backgroundColor: const Color(0xFFF7F8FC),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: false,
+        leadingWidth: 56,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16, top: 10, bottom: 10),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E40AF),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.account_balance_outlined,
+              color: Colors.white,
+              size: 20,
+            ),
           ),
+        ),
+        titleSpacing: 8,
+        title: const Text('Quản lý tài chính'),
+        titleTextStyle: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF0F172A),
+        ),
+        actions: [
           Padding(
-            padding: const EdgeInsets.only(
-              right: 8,
-            ), // giúp tách padding bên phải một khoảng 8
-            child: CircleAvatar(radius: 16),
+            padding: const EdgeInsets.only(right: 16),
+            child: IconButton(
+              tooltip: 'Trang cá nhân',
+              onPressed: widget.onProfileTap,
+              icon: const CircleAvatar(
+                radius: 16,
+                backgroundColor: Color(0xFF1E40AF),
+                child: Icon(
+                  Icons.person_outline,
+                  color: Colors.white,
+                  size: 18,
+                ),
+              ),
+            ),
           ),
         ],
       ),
