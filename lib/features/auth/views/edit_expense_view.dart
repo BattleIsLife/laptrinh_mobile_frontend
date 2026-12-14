@@ -21,6 +21,7 @@ class _EditExpenseViewState extends State<EditExpenseView> {
   late final bool _ownsController;
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
   late final TextEditingController _amountController;
   late final TextEditingController _dateController;
   late final TextEditingController _noteController;
@@ -34,6 +35,13 @@ class _EditExpenseViewState extends State<EditExpenseView> {
     super.initState();
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? ExpenseController();
+
+    final initialName = widget.expense.name.trim().isNotEmpty
+        ? widget.expense.name.trim()
+        : (widget.expense.description?.trim().isNotEmpty == true
+            ? widget.expense.description!.trim()
+            : widget.expense.categoryName);
+    _nameController = TextEditingController(text: initialName);
 
     final initialDigits = _extractIntegerDigits(widget.expense.amount);
     _amountController = TextEditingController(text: initialDigits);
@@ -58,6 +66,7 @@ class _EditExpenseViewState extends State<EditExpenseView> {
 
   @override
   void dispose() {
+    _nameController.dispose();
     _amountController.dispose();
     _dateController.dispose();
     _noteController.dispose();
@@ -76,7 +85,21 @@ class _EditExpenseViewState extends State<EditExpenseView> {
   }
 
   DateTime _parseInitialDate(String raw) {
-    final parts = raw.trim().split('-');
+    final trimmed = raw.trim();
+    // Hỗ trợ cả yyyy-MM-dd và dd/MM/yyyy
+    if (trimmed.contains('/')) {
+      final parts = trimmed.split('/');
+      if (parts.length == 3) {
+        final d = int.tryParse(parts[0]);
+        final m = int.tryParse(parts[1]);
+        final y = int.tryParse(parts[2]);
+        if (y != null && m != null && d != null && y > 1900) {
+          return DateTime(y, m, d);
+        }
+      }
+    }
+
+    final parts = trimmed.split('-');
     if (parts.length == 3 && parts[0].length == 4) {
       final y = int.tryParse(parts[0]);
       final m = int.tryParse(parts[1]);
@@ -88,6 +111,7 @@ class _EditExpenseViewState extends State<EditExpenseView> {
     return DateTime.now();
   }
 
+  // Định dạng ngày trước tháng sau: dd/MM/yyyy
   String _formatDisplayDate(DateTime date) {
     final dd = date.day.toString().padLeft(2, '0');
     final mm = date.month.toString().padLeft(2, '0');
@@ -127,6 +151,7 @@ class _EditExpenseViewState extends State<EditExpenseView> {
       initialDate: _selectedDate,
       firstDate: DateTime(1901, 1, 1),
       lastDate: DateTime(2100, 12, 31),
+      helpText: 'Chọn ngày chi tiêu (ngày/tháng/năm)',
     );
     if (picked != null) {
       setState(() {
@@ -147,6 +172,7 @@ class _EditExpenseViewState extends State<EditExpenseView> {
 
     final updated = await _controller.updateExpense(
       id: widget.expense.id,
+      name: _nameController.text.trim(),
       amount: _amountController.text,
       categoryId: selectedCat.id,
       categoryName: selectedCat.name,
@@ -271,6 +297,7 @@ class _EditExpenseViewState extends State<EditExpenseView> {
               children: [
                 EditExpenseFormCard(
                   formKey: _formKey,
+                  nameController: _nameController,
                   amountController: _amountController,
                   dateController: _dateController,
                   noteController: _noteController,
@@ -281,8 +308,6 @@ class _EditExpenseViewState extends State<EditExpenseView> {
                   },
                   onPickDate: _pickDate,
                   serverErrors: _controller.fieldErrors,
-
-                  // Chi tiêu thiết yếu
                   isEssential: _isEssential,
                   onEssentialChanged: (value) {
                     setState(() {

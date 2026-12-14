@@ -5,6 +5,7 @@ import '../../models/expense_model.dart';
 
 class EditExpenseFormCard extends StatefulWidget {
   final GlobalKey<FormState> formKey;
+  final TextEditingController? nameController;
   final TextEditingController amountController;
   final TextEditingController dateController;
   final TextEditingController noteController;
@@ -14,13 +15,13 @@ class EditExpenseFormCard extends StatefulWidget {
   final VoidCallback onPickDate;
   final String helperHint;
   final Map<String, String> serverErrors;
-  final TextEditingController? nameController;
   final bool isEssential;
   final ValueChanged<bool>? onEssentialChanged;
 
   const EditExpenseFormCard({
     super.key,
     required this.formKey,
+    this.nameController,
     required this.amountController,
     required this.dateController,
     required this.noteController,
@@ -30,7 +31,6 @@ class EditExpenseFormCard extends StatefulWidget {
     required this.onPickDate,
     this.helperHint = 'Hạn mức danh mục còn lại: 6.000.000 đ trong tháng',
     this.serverErrors = const {},
-    this.nameController,
     this.isEssential = false,
     this.onEssentialChanged,
   });
@@ -105,6 +105,7 @@ class _EditExpenseFormCardState extends State<EditExpenseFormCard> {
   Widget build(BuildContext context) {
     final digits =
         widget.amountController.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final nameError = widget.serverErrors['name'];
     final amountError = widget.serverErrors['amount'];
     final categoryError =
         widget.serverErrors['category'] ?? widget.serverErrors['category_id'];
@@ -133,11 +134,33 @@ class _EditExpenseFormCardState extends State<EditExpenseFormCard> {
                       maxLength,
                     }) =>
                         null,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textPrimary,
+                    ),
                     decoration: InputDecoration(
                       filled: true,
                       fillColor:
                           AppTheme.primaryColor.withValues(alpha: 0.06),
-                      errorText: widget.serverErrors['name'],
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                      hintText: 'Nhập tên khoản chi tiêu...',
+                      hintStyle: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textMuted,
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.label_outline,
+                        size: 18,
+                        color: AppTheme.textSecondary,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      errorText: nameError,
                     ),
                     validator: (val) {
                       if ((val ?? '').trim().isEmpty) {
@@ -312,12 +335,12 @@ class _EditExpenseFormCardState extends State<EditExpenseFormCard> {
           ),
           const SizedBox(height: 12),
 
-          // Ngày chi tiêu
+          // Ngày chi tiêu (ngày/tháng/năm)
           _sectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _label('Ngày chi tiêu', required: true),
+                _label('Ngày chi tiêu (ngày/tháng/năm)', required: true),
                 TextFormField(
                   controller: widget.dateController,
                   readOnly: true,

@@ -58,12 +58,12 @@ class _AddExpenseViewState extends State<AddExpenseView> {
     super.dispose();
   }
 
-  String _formatDisplayDate(DateTime date) {
-    final mm = date.month.toString().padLeft(2, '0');
-    final dd = date.day.toString().padLeft(2, '0');
-    final yyyy = date.year.toString();
+String _formatDisplayDate(DateTime date) {
+  final dd = date.day.toString().padLeft(2, '0');
+  final mm = date.month.toString().padLeft(2, '0');
+  return '$dd/$mm/${date.year}';
 
-    return '$mm/$dd/$yyyy';
+  
   }
 
   String _formatApiDate(DateTime date) {
