@@ -9,14 +9,10 @@ class MonthlySummaryCard extends StatelessWidget {
 
   String _formatVnd(double amount) {
     final isNegative = amount < 0;
-    final formatted = amount
-        .abs()
-        .round()
-        .toString()
-        .replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (m) => '${m[1]}.',
-        );
+    final formatted = amount.abs().round().toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
     return isNegative ? '-$formatted' : formatted;
   }
 
@@ -109,7 +105,7 @@ class MonthlySummaryCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '32%',
+                '${finance.saving_rate}%',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -122,7 +118,7 @@ class MonthlySummaryCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
-              value: 0.32,
+              value: (finance.saving_rate / 100).clamp(0.0, 1.0).toDouble(),
               minHeight: 7,
               backgroundColor: const Color(0xFFDBEAFE),
               valueColor: const AlwaysStoppedAnimation<Color>(
