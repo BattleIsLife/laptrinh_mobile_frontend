@@ -1,6 +1,8 @@
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/network/api_client.dart';
 import '../models/expense_model.dart';
 import '../services/expense_service.dart';
 
@@ -10,95 +12,254 @@ class ExpenseController extends ChangeNotifier {
   ExpenseController({ExpenseService? expenseService})
       : _expenseService = expenseService ?? ExpenseService();
 
+  static const int _pageSize = 10;
+
   bool _isLoading = false;
+  bool _isListLoading = false;
+  bool _isLoadingMore = false;
   bool _isSubmitting = false;
+  bool _hasMore = false;
+  bool _disposed = false;
+
   String? _errorMessage;
-
-  int _totalItems = 0;
-
-  List<ExpenseModel> _expenses = [];
-
-  ExpenseStatisticModel _statistic = const ExpenseStatisticModel(
-    totalExpense: '0',
-    points: [],
-    structure: {},
-    essentialRate: '0',
-  );
-
-  List<ExpenseCategoryModel> _categories = [];
-
   Map<String, String> _fieldErrors = {};
 
+  int _month = DateTime.now().month;
+  int _year = DateTime.now().year;
+  int _page = 0;
+  int _totalItems = 0;
+
+  // Dùng để bỏ qua phản hồi cũ khi người dùng đổi tháng/bộ lọc liên tục.
+  int _pageRequestId = 0;
+  int _listRequestId = 0;
+
+  List<ExpenseModel> _expenses = [];
+  List<ExpenseCategoryModel> _categories = [];
+  ExpenseStatisticModel _statistic = const ExpenseStatisticModel();
+  double? _previousTotal;
+
+  String _searchQuery = '';
+  final Set<String> _categoryIds = {};
+  bool? _essentialFilter;
+  int? _minAmount;
+  int? _maxAmount;
+  String _sort = 'DESC';
+  Timer? _searchDebounce;
+
   bool get isLoading => _isLoading;
+  bool get isListLoading => _isListLoading;
+  bool get isLoadingMore => _isLoadingMore;
   bool get isSubmitting => _isSubmitting;
+  bool get hasMore => _hasMore;
   String? get errorMessage => _errorMessage;
+  Map<String, String> get fieldErrors => _fieldErrors;
   int get totalItems => _totalItems;
   List<ExpenseModel> get expenses => _expenses;
-  ExpenseStatisticModel get statistic => _statistic;
   List<ExpenseCategoryModel> get categories => _categories;
-  Map<String, String> get fieldErrors => _fieldErrors;
+  ExpenseStatisticModel get statistic => _statistic;
+  double? get previousTotal => _previousTotal;
 
-  /// GET /api/expense/?page=...&month=...&year=...
-  /// GET /api/expense/statistic?month=...&year=...
+  String get searchQuery => _searchQuery;
+  Set<String> get selectedCategoryIds => Set.unmodifiable(_categoryIds);
+  bool? get essentialFilter => _essentialFilter;
+  int? get minAmount => _minAmount;
+  int? get maxAmount => _maxAmount;
+  String get sort => _sort;
+
+  int get advancedFilterCount =>
+      [_essentialFilter, _minAmount, _maxAmount].where((e) => e != null).length;
+
+  bool get hasFilters =>
+      _searchQuery.isNotEmpty ||
+      _categoryIds.isNotEmpty ||
+      advancedFilterCount > 0;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _searchDebounce?.cancel();
+    super.dispose();
+  }
+
+  String _message(Object e) => e is ApiException
+      ? e.message
+      : e.toString().replaceFirst('Exception: ', '');
+
+  Future<void> _fetchList(int page) async {
+    final requestId = ++_listRequestId;
+
+    final result = await _expenseService.getExpenses(
+      page: page,
+      month: _month,
+      year: _year,
+      query: _searchQuery.trim(),
+      categoryIds: _categoryIds.toList(),
+      isEssential: _essentialFilter,
+      minAmount: _minAmount,
+      maxAmount: _maxAmount,
+      sort: _sort,
+    );
+
+    if (requestId != _listRequestId) return;
+
+    final items = result['expenses'] as List<ExpenseModel>;
+    _expenses = page == 0 ? items : [..._expenses, ...items];
+    _totalItems = result['total_items'] as int;
+    _page = page;
+    _hasMore = items.length >= _pageSize;
+  }
+
+  /// Tải danh sách và thống kê của một tháng.
   Future<void> loadExpenseData({
     required int month,
     required int year,
     int page = 0,
   }) async {
+    final requestId = ++_pageRequestId;
+
+    _month = month;
+    _year = year;
     _isLoading = true;
+    _isListLoading = false;
+    _isLoadingMore = false;
+    _errorMessage = null;
+    _expenses = [];
+    _totalItems = 0;
+    _hasMore = false;
+    _statistic = const ExpenseStatisticModel();
+    _previousTotal = null;
+    notifyListeners();
+
+    final previous = DateTime(year, month - 1);
+    final previousRequest = _expenseService
+        .getStatistic(month: previous.month, year: previous.year)
+        .then<double?>((s) => double.tryParse(s.totalExpense))
+        .catchError((_) => null);
+
+    try {
+      final results = await Future.wait<Object?>([
+        _fetchList(page),
+        _expenseService.getStatistic(month: month, year: year),
+        previousRequest,
+      ]);
+
+      if (requestId != _pageRequestId) return;
+      _statistic = results[1] as ExpenseStatisticModel;
+      _previousTotal = results[2] as double?;
+    } catch (e) {
+      if (requestId == _pageRequestId) _errorMessage = _message(e);
+    } finally {
+      if (requestId == _pageRequestId) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Chỉ tải lại danh sách khi đổi tìm kiếm/lọc/sắp xếp.
+  Future<void> _refreshList() async {
+    _isListLoading = true;
+    _isLoadingMore = false;
+    _errorMessage = null;
+    _expenses = [];
+    _hasMore = false;
+    notifyListeners();
+
+    final request = _fetchList(0);
+    final requestId = _listRequestId;
+
+    try {
+      await request;
+    } catch (e) {
+      if (requestId == _listRequestId) _errorMessage = _message(e);
+    } finally {
+      if (requestId == _listRequestId) {
+        _isListLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (_isLoading || _isListLoading || _isLoadingMore || !_hasMore) return;
+
+    _isLoadingMore = true;
     _errorMessage = null;
     notifyListeners();
 
+    final request = _fetchList(_page + 1);
+    final requestId = _listRequestId;
+
     try {
-      final listRes = await _expenseService.getExpenses(
-        page: page,
-        month: month,
-        year: year,
-      );
-
-      final statRes = await _expenseService.getStatistic(
-        month: month,
-        year: year,
-      );
-
-      _expenses =
-          (listRes['expenses'] as List<ExpenseModel>?) ?? [];
-
-      _totalItems = listRes['total_items'] as int? ?? _expenses.length;
-
-      _statistic = statRes;
+      await request;
     } catch (e) {
-      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      if (requestId == _listRequestId) _errorMessage = _message(e);
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (requestId == _listRequestId) {
+        _isLoadingMore = false;
+        notifyListeners();
+      }
     }
   }
 
-  /// GET /api/expense_category/
+  void setSearchQuery(String value) {
+    _searchQuery = value;
+    notifyListeners();
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 400), _refreshList);
+  }
+
+  /// id == null nghĩa là chọn "Tất cả".
+  Future<void> toggleCategory(String? id) {
+    if (id == null) {
+      _categoryIds.clear();
+    } else if (!_categoryIds.remove(id)) {
+      _categoryIds.add(id);
+    }
+    return _refreshList();
+  }
+
+  Future<void> setAdvancedFilters({
+    bool? isEssential,
+    int? minAmount,
+    int? maxAmount,
+  }) {
+    _essentialFilter = isEssential;
+    _minAmount = minAmount;
+    _maxAmount = maxAmount;
+    return _refreshList();
+  }
+
+  Future<void> setSort(String sort) {
+    _sort = sort;
+    return _refreshList();
+  }
+
   Future<void> loadCategories() async {
     try {
       _categories = await _expenseService.getCategories();
-      _errorMessage = null;
     } catch (e) {
-      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      _errorMessage = _message(e);
     } finally {
       notifyListeners();
     }
   }
 
-  /// GET /api/expense/:id
   Future<ExpenseModel?> getExpenseById(int id) async {
     try {
       return await _expenseService.getExpenseById(id);
     } catch (e) {
-      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      _errorMessage = _message(e);
       notifyListeners();
       return null;
     }
   }
 
-  /// DELETE /api/expense/:id
   Future<bool> deleteExpense(
     int id, {
     required int month,
@@ -110,15 +271,10 @@ class ExpenseController extends ChangeNotifier {
 
     try {
       await _expenseService.deleteExpense(id);
-
-      await loadExpenseData(
-        month: month,
-        year: year,
-      );
-
+      await loadExpenseData(month: month, year: year);
       return true;
     } catch (e) {
-      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      _errorMessage = _message(e);
       return false;
     } finally {
       _isSubmitting = false;
@@ -133,106 +289,47 @@ class ExpenseController extends ChangeNotifier {
   }
 
   String _normalizeAmount(String rawAmount) {
-    final trimmed = rawAmount.trim();
-
-    if (trimmed.isEmpty) return '';
-
-    final dotIndex = trimmed.indexOf('.');
-    final integerPart =
-        dotIndex == -1 ? trimmed : trimmed.substring(0, dotIndex);
-
-    final digitsOnly = integerPart.replaceAll(RegExp(r'[^0-9]'), '');
-
-    if (digitsOnly.isEmpty) return '';
-
-    final parsed = int.tryParse(digitsOnly);
-
-    if (parsed == null || parsed < 1) return '';
-
-    return parsed.toString();
+    final integerPart = rawAmount.trim().split('.').first;
+    final parsed = int.tryParse(integerPart.replaceAll(RegExp(r'[^0-9]'), ''));
+    return parsed == null || parsed < 1 ? '' : parsed.toString();
   }
 
-  /// POST /api/expense/
- 
-
-Future<ExpenseModel?> createExpense({
-  required String amount,
-  required String categoryId,
-  required String categoryName,
-  required String transactionDate,
-  String? title,
-  String? description,
-  int? refreshMonth,
-  int? refreshYear,
-}) async {
-  _isSubmitting = true;
-  _errorMessage = null;
-  _fieldErrors = {};
-  notifyListeners();
-
-  try {
-    final normalizedAmount = _normalizeAmount(amount);
-
-    if (normalizedAmount.isEmpty || normalizedAmount.length > 13) {
-      _fieldErrors = {
+  bool _validate(String amount, String name, String description) {
+    _fieldErrors = {
+      if (amount.isEmpty || amount.length > 13)
         'amount': 'Số tiền tối thiểu 1 đ và tối đa 13 chữ số',
-      };
-      return null;
-    }
-
-    final cleanTitle = (title ?? '').trim();
-    final cleanDesc = (description ?? '').trim();
-
-    final finalDescription = cleanDesc.isNotEmpty
-        ? cleanDesc
-        : (cleanTitle.isNotEmpty ? cleanTitle : '');
-
-    // Bước 1: Gửi yêu cầu lưu chi tiêu lên backend.
-    await _expenseService.createExpense(
-      amount: normalizedAmount,
-      categoryId: categoryId,
-      transactionDate: transactionDate,
-      description: finalDescription.isEmpty ? null : finalDescription,
-    );
-
-    // Bước 2: Tải lại danh sách và thống kê.
-    final transactionDateParsed = DateTime.tryParse(transactionDate);
-
-    final month = refreshMonth ?? transactionDateParsed?.month;
-    final year = refreshYear ?? transactionDateParsed?.year;
-
-    if (month != null && year != null) {
-      await loadExpenseData(
-        month: month,
-        year: year,
-      );
-    }
-
-    // Bước 3: Trả kết quả thành công về AddExpenseView.
-    return ExpenseModel(
-      id: 0,
-      amount: normalizedAmount,
-      categoryId: categoryId,
-      categoryName: categoryName,
-      transactionDate: transactionDate,
-      description: finalDescription.isEmpty ? null : finalDescription,
-    );
-  } catch (e) {
-    _errorMessage = e.toString().replaceFirst('Exception: ', '');
-    return null;
-  } finally {
-    _isSubmitting = false;
-    notifyListeners();
+      if (name.isEmpty) 'name': 'Tên chi tiêu không được để trống',
+      if (name.length > 50) 'name': 'Tên chi tiêu không được quá 50 ký tự',
+      if (description.length > 255)
+        'description': 'Mô tả không được quá 255 ký tự',
+    };
+    return _fieldErrors.isEmpty;
   }
-}
 
-  /// PUT /api/expense/:id
-  Future<ExpenseModel?> updateExpense({
-    required int id,
+  void _handleSubmitError(Object e) {
+    _errorMessage = _message(e);
+
+    if (e is! ApiException) return;
+    final data = e.responseData;
+    if (data is Map && data['errors'] is Map) {
+      _fieldErrors = (data['errors'] as Map).map(
+        (k, v) => MapEntry(k.toString(), v.toString()),
+      );
+      final category = _fieldErrors['category'];
+      if (category != null) _fieldErrors['category_id'] = category;
+      // Hiện lỗi cụ thể trên thông báo, kể cả khi form chưa có ô tương ứng.
+      _errorMessage = (data['errors'] as Map).values.join('\n');
+    }
+  }
+
+  Future<ExpenseModel?> createExpense({
     required String amount,
     required String categoryId,
     required String categoryName,
     required String transactionDate,
+    String? name,
+    String? title,
+    bool? isEssential,
     String? description,
     int? refreshMonth,
     int? refreshYear,
@@ -243,45 +340,104 @@ Future<ExpenseModel?> createExpense({
     notifyListeners();
 
     try {
-      final normalizedAmount = _normalizeAmount(amount);
-
-      if (normalizedAmount.isEmpty || normalizedAmount.length > 13) {
-        _fieldErrors = {
-          'amount': 'Số tiền tối thiểu 1 đ và tối đa 13 chữ số',
-        };
-        return null;
-      }
-
+      final cleanAmount = _normalizeAmount(amount);
       final cleanDesc = (description ?? '').trim();
 
-      if (cleanDesc.length > 255) {
-        _fieldErrors = {
-          'description': 'Mô tả không được quá 255 ký tự',
-        };
-        return null;
+      // Khi form cũ chưa có ô "Tên giao dịch" thì lấy tạm từ mô tả/danh mục.
+      var cleanName = (name ?? title ?? '').trim();
+      if (cleanName.isEmpty) {
+        final fallback = cleanDesc.isNotEmpty ? cleanDesc : categoryName;
+        cleanName = fallback.length > 50
+            ? fallback.substring(0, 50)
+            : fallback;
       }
+
+      if (!_validate(cleanAmount, cleanName, cleanDesc)) return null;
+
+      await _expenseService.createExpense(
+        name: cleanName,
+        amount: cleanAmount,
+        categoryId: categoryId,
+        isEssential: isEssential ?? false,
+        transactionDate: transactionDate,
+        description: cleanDesc,
+      );
+
+      final date = DateTime.tryParse(transactionDate);
+      final month = refreshMonth ?? date?.month;
+      final year = refreshYear ?? date?.year;
+      if (month != null && year != null) {
+        await loadExpenseData(month: month, year: year);
+      }
+
+      return ExpenseModel(
+        id: 0,
+        name: cleanName,
+        amount: cleanAmount,
+        categoryId: categoryId,
+        categoryName: categoryName,
+        transactionDate: transactionDate,
+        description: cleanDesc,
+        isEssential: isEssential ?? false,
+      );
+    } catch (e) {
+      _handleSubmitError(e);
+      return null;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
+  Future<ExpenseModel?> updateExpense({
+    required int id,
+    required String amount,
+    required String categoryId,
+    required String categoryName,
+    required String transactionDate,
+    String? name,
+    bool? isEssential,
+    String? description,
+    int? refreshMonth,
+    int? refreshYear,
+  }) async {
+    _isSubmitting = true;
+    _errorMessage = null;
+    _fieldErrors = {};
+    notifyListeners();
+
+    try {
+      final cleanAmount = _normalizeAmount(amount);
+      final cleanDesc = (description ?? '').trim();
+
+      // Giữ nguyên tên và is_essential cũ nếu form không gửi lên.
+      final current = name == null || isEssential == null
+          ? await _expenseService.getExpenseById(id)
+          : null;
+      var cleanName = (name ?? current?.name ?? '').trim();
+      if (name == null && cleanName.isEmpty) cleanName = categoryName;
+
+      if (!_validate(cleanAmount, cleanName, cleanDesc)) return null;
 
       await _expenseService.updateExpense(
         id,
-        amount: normalizedAmount,
+        name: cleanName,
+        amount: cleanAmount,
         categoryId: categoryId,
+        isEssential: isEssential ?? current?.isEssential ?? false,
         transactionDate: transactionDate,
-        description: cleanDesc.isEmpty ? null : cleanDesc,
+        description: cleanDesc,
       );
 
-      // Lấy lại dữ liệu giao dịch từ backend để có thông tin mới nhất.
       final updated = await _expenseService.getExpenseById(id);
 
       if (refreshMonth != null && refreshYear != null) {
-        await loadExpenseData(
-          month: refreshMonth,
-          year: refreshYear,
-        );
+        await loadExpenseData(month: refreshMonth, year: refreshYear);
       }
 
       return updated;
     } catch (e) {
-      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      _handleSubmitError(e);
       return null;
     } finally {
       _isSubmitting = false;

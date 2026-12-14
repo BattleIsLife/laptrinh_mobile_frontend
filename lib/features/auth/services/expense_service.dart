@@ -1,6 +1,3 @@
-
-import 'dart:async';
-
 import '../../../core/network/api_client.dart';
 import '../models/expense_model.dart';
 
@@ -17,6 +14,12 @@ abstract class ExpenseService {
     int page = 0,
     required int month,
     required int year,
+    String? query,
+    List<String> categoryIds = const [],
+    bool? isEssential,
+    int? minAmount,
+    int? maxAmount,
+    String sort = 'DESC',
   });
 
   Future<ExpenseStatisticModel> getStatistic({
@@ -25,16 +28,20 @@ abstract class ExpenseService {
   });
 
   Future<void> createExpense({
+    required String name,
     required String amount,
     required String categoryId,
+    required bool isEssential,
     required String transactionDate,
     String? description,
   });
 
   Future<void> updateExpense(
     int id, {
+    required String name,
     required String amount,
     required String categoryId,
+    required bool isEssential,
     required String transactionDate,
     String? description,
   });
@@ -46,22 +53,23 @@ class HttpExpenseService implements ExpenseService {
   final ApiClient _apiClient;
 
   HttpExpenseService({ApiClient? apiClient})
-      : _apiClient = apiClient ?? ApiClient(); 
+      : _apiClient = apiClient ?? ApiClient();
 
-@override
-Future<List<ExpenseCategoryModel>> getCategories() async {
-  final response = await _apiClient.get(
-    '/api/expense_categories',
-  );
+  @override
+  Future<List<ExpenseCategoryModel>> getCategories() async {
+    final response = await _apiClient.get(
+      '/api/expense_categories/',
+      requiresAuth: false,
+    );
 
-  final rawList = response['data'] as List? ?? [];
-
-  return rawList
-      .map((e) => ExpenseCategoryModel.fromJson(
+    return (response['data'] as List? ?? [])
+        .map(
+          (e) => ExpenseCategoryModel.fromJson(
             Map<String, dynamic>.from(e as Map),
-          ))
-      .toList();
-}
+          ),
+        )
+        .toList();
+  }
 
   @override
   Future<ExpenseModel> getExpenseById(int id) async {
@@ -75,6 +83,12 @@ Future<List<ExpenseCategoryModel>> getCategories() async {
     int page = 0,
     required int month,
     required int year,
+    String? query,
+    List<String> categoryIds = const [],
+    bool? isEssential,
+    int? minAmount,
+    int? maxAmount,
+    String sort = 'DESC',
   }) async {
     final response = await _apiClient.get(
       '/api/expense/',
@@ -82,27 +96,24 @@ Future<List<ExpenseCategoryModel>> getCategories() async {
         'page': page,
         'month': month,
         'year': year,
+        if (query != null && query.isNotEmpty) 'q': query,
+        // Nhiều danh mục được nối bằng dấu phẩy, cần khớp với cách backend đọc.
+        if (categoryIds.isNotEmpty) 'category_id': categoryIds.join(','),
+        if (isEssential != null) 'is_essential': isEssential ? 1 : 0,
+        if (minAmount != null) 'min_amount': minAmount,
+        if (maxAmount != null) 'max_amount': maxAmount,
+        'transaction_date_sort': sort,
       },
     );
 
-    final rawList = response['data'] as List? ?? [];
-
-    final expenses = rawList
-        .map(
-          (e) => ExpenseModel.fromJson(
-            Map<String, dynamic>.from(e as Map),
-          ),
-        )
+    final expenses = (response['data'] as List? ?? [])
+        .map((e) => ExpenseModel.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
-
-    final totalItems = response['total_items'] is int
-        ? response['total_items'] as int
-        : int.tryParse(response['total_items']?.toString() ?? '') ??
-            expenses.length;
 
     return {
       'expenses': expenses,
-      'total_items': totalItems,
+      'total_items':
+          int.tryParse('${response['total_items']}') ?? expenses.length,
     };
   }
 
@@ -113,51 +124,73 @@ Future<List<ExpenseCategoryModel>> getCategories() async {
   }) async {
     final response = await _apiClient.get(
       '/api/expense/statistic',
-      queryParams: {
-        'month': month,
-        'year': year,
-      },
+      queryParams: {'month': month, 'year': year},
     );
 
     return ExpenseStatisticModel.fromJson(response);
   }
 
-  @override
-  Future<void> createExpense({
+  Map<String, dynamic> _body({
+    required String name,
     required String amount,
     required String categoryId,
+    required bool isEssential,
+    required String transactionDate,
+    String? description,
+  }) {
+    return {
+      'amount': amount,
+      'name': name,
+      'category_id': categoryId,
+      'is_essential': isEssential ? '1' : '0',
+      'transaction_date': transactionDate,
+      // Luôn gửi để người dùng có thể xóa trắng mô tả khi sửa.
+      'description': description ?? '',
+    };
+  }
+
+  @override
+  Future<void> createExpense({
+    required String name,
+    required String amount,
+    required String categoryId,
+    required bool isEssential,
     required String transactionDate,
     String? description,
   }) async {
     await _apiClient.post(
       '/api/expense/',
-      body: {
-        'amount': amount,
-        'category_id': categoryId,
-        'transaction_date': transactionDate,
-        if (description != null && description.isNotEmpty)
-          'description': description,
-      },
+      body: _body(
+        name: name,
+        amount: amount,
+        categoryId: categoryId,
+        isEssential: isEssential,
+        transactionDate: transactionDate,
+        description: description,
+      ),
     );
   }
 
   @override
   Future<void> updateExpense(
     int id, {
+    required String name,
     required String amount,
     required String categoryId,
+    required bool isEssential,
     required String transactionDate,
     String? description,
   }) async {
     await _apiClient.put(
       '/api/expense/$id',
-      body: {
-        'amount': amount,
-        'category_id': categoryId,
-        'transaction_date': transactionDate,
-        if (description != null && description.isNotEmpty)
-          'description': description ?? '',
-      },
+      body: _body(
+        name: name,
+        amount: amount,
+        categoryId: categoryId,
+        isEssential: isEssential,
+        transactionDate: transactionDate,
+        description: description,
+      ),
     );
   }
 

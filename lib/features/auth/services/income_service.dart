@@ -6,7 +6,7 @@ abstract class IncomeService {
   factory IncomeService({ApiClient? apiClient}) {
     return HttpIncomeService(apiClient: apiClient);
   }
-
+Future<List<String>> getIncomeTypes();
   Future<IncomeModel> getIncomeById(int id);
 
   Future<Map<String, dynamic>> getIncomes({
@@ -112,4 +112,17 @@ class HttpIncomeService implements IncomeService {
   Future<void> deleteIncome(int id) async {
     await _apiClient.delete('/api/income/$id');
   }
+  @override
+Future<List<String>> getIncomeTypes() async {
+  final response = await _apiClient.get(
+    '/api/income_types/',
+    requiresAuth: false,
+  );
+  final rawList = response['data'] as List? ?? [];
+  return rawList
+      .map((e) => (e as Map)['name']?.toString().trim() ?? '')
+      .where((name) => name.isNotEmpty)
+      .toSet()
+      .toList();
+}
 }

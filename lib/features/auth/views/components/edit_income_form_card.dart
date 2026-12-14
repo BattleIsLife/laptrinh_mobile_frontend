@@ -32,11 +32,12 @@ class EditIncomeFormCard extends StatefulWidget {
 
 class _EditIncomeFormCardState extends State<EditIncomeFormCard> {
   static const List _incomeTypes = [
-    {'value': 'SALARY', 'label': 'Lương (Cố định)'},
-    {'value': 'BUSINESS', 'label': 'Kinh doanh'},
-    {'value': 'INVESTMENT', 'label': 'Đầu tư'},
-    {'value': 'OTHER', 'label': 'Khác'},
-  ];
+  {'value': 'Lương', 'label': 'Lương'},
+  {'value': 'Thưởng', 'label': 'Thưởng'},
+  {'value': 'Tiền lãi', 'label': 'Tiền lãi'},
+  {'value': 'Đầu tư', 'label': 'Đầu tư'},
+  {'value': 'Khác', 'label': 'Khác'},
+];
 
   @override
   void initState() {
