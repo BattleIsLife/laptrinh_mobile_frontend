@@ -142,7 +142,7 @@ class DebtSummaryHeader extends StatelessWidget {
                 text: TextSpan(
                   children: [
                     TextSpan(
-                      text: '${debtController.totalRemainingDebt}',
+                      text: formatVnd(debtController.totalRemainingDebt),
                       style: const TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.w800,
@@ -267,48 +267,51 @@ class DebtSummaryHeader extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: AppTheme.borderColor,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFBFDBFE)),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.verified_outlined,
-                color: Color(0xFF2563EB),
-                size: 20,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: RichText(
-                  text: TextSpan(
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.textPrimary,
-                      height: 1.4,
-                    ),
-                    children: [
-                      TextSpan(
-                        text: 'Bạn đã hoàn tất tất toán  khoản nợ trước kỳ hạn.\nĐiểm tín dụng tăng thêm ',
+        if (debts.any((d) => d.isSettled)) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppTheme.borderColor,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFBFDBFE)),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.verified_outlined,
+                  color: Color(0xFF2563EB),
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: RichText(
+                    text: TextSpan(
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textPrimary,
+                        height: 1.4,
                       ),
-                      TextSpan(
-                        text: '+ điểm!',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
+                      children: [
+                        TextSpan(
+                          text:
+                              'Bạn đã hoàn tất tất toán ${debts.where((d) => d.isSettled).length} khoản nợ.\nĐiểm tín dụng sẽ được ',
                         ),
-                      ),
-                    ],
+                        const TextSpan(
+                          text: 'cập nhật tích cực!',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

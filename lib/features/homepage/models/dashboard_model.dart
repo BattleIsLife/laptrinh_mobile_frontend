@@ -60,9 +60,9 @@ class FinancialHealthSummary {
   final int score;
   final int maxScore;
   final String statusText;
-  final String rating;
-  final String changeText;
-  final List<ScoreHistoryPoint> history;
+  final String rating;//low là tôt, medium là trung bình
+  final String changeText;//số điểm score 
+  final List<ScoreHistoryPoint> history;// điểm
 
   const FinancialHealthSummary({
     required this.score,
@@ -114,10 +114,10 @@ class MonthlyFinanceSummary {
 
   const MonthlyFinanceSummary({
     required this.monthYear,
-    required this.totalIncome,
+    required this.totalIncome,//tổng thu nhập
     required this.totalExpense,
-    required this.netCashflow,
-    required this.savingsRate,
+    required this.netCashflow, //tài khoản ròng
+    required this.savingsRate,//tài khoản tiết kiệm
   });
 
   factory MonthlyFinanceSummary.fromJson(Map<String, dynamic> json) {
@@ -143,10 +143,10 @@ class CreditScoreSummary {
   final CommunityRank communityRank;
 
   const CreditScoreSummary({
-    required this.score,
-    required this.maxScore,
-    required this.tierText,
-    required this.riskText,
+    required this.score,//số điểm
+    required this.maxScore, //số điểm max
+    required this.tierText, 
+    required this.riskText,//rủi ro thấp
     required this.communityRank,
   });
 

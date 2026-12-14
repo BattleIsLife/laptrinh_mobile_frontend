@@ -56,16 +56,23 @@ class _FinanceViewState extends State<FinanceView> {
     if (finance == null) {
       return const Center(child: Text('Không có dữ liệu tài chính'));
     }
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          SizedBox(height: 8),
-          MonthlySummaryCard(finance: finance),
-          SizedBox(height: 8),
-          CategoryListCard(finance: finance),
-          SizedBox(height: 8),
-          Policy(),
-        ],
+    return RefreshIndicator(
+      onRefresh: widget.financeController.loadfinance,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Column(
+          children: [
+            SizedBox(height: 8),
+            MonthlySummaryCard(finance: finance),
+            SizedBox(height: 8),
+            CategoryListCard(
+              finance: finance,
+              onRefresh: () => widget.financeController.loadfinance(),
+            ),
+            SizedBox(height: 8),
+            Policy(),
+          ],
+        ),
       ),
     ); //để có thanh trượt khi dài quá
   }

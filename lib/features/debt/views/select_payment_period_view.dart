@@ -35,6 +35,13 @@ class _SelectPaymentPeriodViewState extends State<SelectPaymentPeriodView> {
     });
   }
 
+  String formatVnd(double amount) {
+    return amount.round().toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -129,7 +136,7 @@ class _SelectPaymentPeriodViewState extends State<SelectPaymentPeriodView> {
                               ),
                             ),
                             Text(
-                              '${widget.debt.remainingAmount}đ',
+                              '${formatVnd(widget.debt.remainingAmount)} đ',
                               style: TextStyle(
                                 fontSize: 32,
                                 color: AppTheme.primaryDark,

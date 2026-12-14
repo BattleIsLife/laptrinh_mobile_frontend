@@ -30,6 +30,32 @@ class _DebtDetailViewState extends State<DebtDetailView> {
   void initState() {
     super.initState();
     widget.debtController.loadDebtDetail(widget.debtId);
+    widget.debtPaymentController.loadpayment();
+  }
+
+  String _formatDate(DateTime date) {
+    final d = date.day.toString().padLeft(2, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    return '$d/$m/${date.year}';
+  }
+
+  String _nextDueDateText(int dueDayOfMonth, bool isSettled) {
+    if (isSettled) return 'Đã tất toán';
+    final now = DateTime.now();
+    var year = now.year;
+    var month = now.month;
+    final currentMonthLastDay = DateTime(year, month + 1, 0).day;
+    final targetThisMonth = dueDayOfMonth.clamp(1, currentMonthLastDay);
+    if (now.day > targetThisMonth) {
+      month += 1;
+      if (month > 12) {
+        month = 1;
+        year += 1;
+      }
+    }
+    final lastDay = DateTime(year, month + 1, 0).day;
+    final day = dueDayOfMonth.clamp(1, lastDay);
+    return 'Kỳ tới: ${day.toString().padLeft(2, '0')}/${month.toString().padLeft(2, '0')}/$year';
   }
 
   String formatVnd(double amount) {
@@ -324,7 +350,10 @@ class _DebtDetailViewState extends State<DebtDetailView> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'Kỳ tới: Ngày /10/2026',
+                                    _nextDueDateText(
+                                      debt.dueDayOfMonth,
+                                      debt.isSettled,
+                                    ),
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: AppTheme.textPrimary,
@@ -428,7 +457,9 @@ class _DebtDetailViewState extends State<DebtDetailView> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${(debt.startDate)} — ${(debt.endDate)}',
+                                    debt.endDate != null
+                                        ? '${_formatDate(debt.startDate)} — ${_formatDate(debt.endDate!)}'
+                                        : '${_formatDate(debt.startDate)} — Không thời hạn',
                                     style: const TextStyle(
                                       fontSize: 11,
                                       color: AppTheme.textPrimary,
@@ -447,7 +478,7 @@ class _DebtDetailViewState extends State<DebtDetailView> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                'Đến hạn: Ngày ',
+                                'Đến hạn: Ngày ${debt.dueDayOfMonth}',
                                 style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -503,6 +534,19 @@ class _DebtDetailViewState extends State<DebtDetailView> {
                       const SizedBox(height: 22),
                     ],
                   ),
+                ),
+                const SizedBox(height: 20),
+                ListenableBuilder(
+                  listenable: widget.debtPaymentController,
+                  builder: (context, _) {
+                    final debtPayments = widget.debtPaymentController.payment
+                        .where((p) => p.debtId == widget.debtId)
+                        .toList();
+                    return PaymentHistoryList(
+                      payments: debtPayments,
+                      isLoading: widget.debtPaymentController.isLoading,
+                    );
+                  },
                 ),
               ],
             ),

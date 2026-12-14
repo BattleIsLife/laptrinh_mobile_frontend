@@ -148,7 +148,7 @@ class DebtListBody extends StatelessWidget {
                   style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
                 ),
                 Text(
-                  '${debt.remainingAmount} đ',
+                  '${formatVnd(debt.remainingAmount)} đ',
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
@@ -177,7 +177,7 @@ class DebtListBody extends StatelessWidget {
               children: [
                 Text(
                   isFirstPeriodUnpaid
-                      ? 'Gốc: ${debt.totalAmount} đ'
+                      ? 'Gốc: ${formatVnd(debt.totalAmount)} đ'
                       : 'kỳ hạn còn lại ${debt.remainingMonths} tháng',
                   style: const TextStyle(
                     fontSize: 11,
@@ -187,7 +187,7 @@ class DebtListBody extends StatelessWidget {
                 Text(
                   isFirstPeriodUnpaid
                       ? 'Kỳ đầu chưa thanh toán'
-                      : 'Đã trả: ${debt.paidAmount} đ (${debt.paidPercentage}%)',
+                      : 'Đã trả: ${formatVnd(debt.paidAmount)} đ (${debt.paidPercentage}%)',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -402,7 +402,7 @@ class DebtListBody extends StatelessWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Đã trả: ${debt.paidAmount} đ (${debt.paidPercentage}%)',
+                      'Đã trả: ${formatVnd(debt.paidAmount)} đ (${debt.paidPercentage}%)',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,

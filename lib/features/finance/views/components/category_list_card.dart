@@ -32,72 +32,86 @@ class CategoryItem {
 
 class CategoryListCard extends StatelessWidget {
   final Finance finance;
-  const CategoryListCard({super.key, required this.finance});
+  final VoidCallback? onRefresh;
+  const CategoryListCard({super.key, required this.finance, this.onRefresh});
+
+  String _formatVnd(double amount) {
+    return amount.round().toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+  }
+
+  String _formatAmountOrEmpty(double amount) {
+    if (amount <= 0) return 'Chưa có';
+    return '${_formatVnd(amount)} đ';
+  }
+
+  Future<void> _openPage(BuildContext context, Widget page) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => page),
+    );
+    onRefresh?.call();
+  }
+
   List<CategoryItem> _buildItems(BuildContext context) {
     return [
       CategoryItem(
         icon: Icons.arrow_downward,
         iconBgColor: const Color(0xFFE8F5E9),
         label: 'Thu nhập',
-        badge: '2 nguồn',
-        amount: '${finance.total_income} đ',
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const IncomeListView()),
-        ),
+        amount: _formatAmountOrEmpty(finance.total_income),
+        amountColor: finance.total_income <= 0 ? Colors.grey.shade500 : null,
+        onTap: () => _openPage(context, const IncomeListView()),
       ),
       CategoryItem(
         icon: Icons.shopping_cart_outlined,
         iconBgColor: const Color(0xFFFFF3E0),
         label: 'Chi tiêu',
-        amount: '${finance.total_expense} đ',
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const ExpenseListView()),
-        ),
+        amount: _formatAmountOrEmpty(finance.total_expense),
+        amountColor: finance.total_expense <= 0 ? Colors.grey.shade500 : null,
+        onTap: () => _openPage(context, const ExpenseListView()),
       ),
       CategoryItem(
         icon: Icons.credit_card_outlined,
         iconBgColor: const Color(0xFFFFEBEE),
         label: 'Khoản',
-        badge: '${finance.debt_active} khoản',
-        amount: '',
-        amountColor: Colors.red,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const DebtView()),
-        ),
+        badge: finance.debt_active > 0
+            ? '${finance.debt_active.toInt()} khoản'
+            : null,
+        amount: _formatAmountOrEmpty(finance.total_remaining_amount),
+        amountColor: finance.total_remaining_amount > 0
+            ? Colors.red
+            : Colors.grey.shade500,
+        onTap: () => _openPage(context, const DebtView()),
       ),
       CategoryItem(
         icon: Icons.savings_outlined,
         iconBgColor: const Color(0xFFE3F2FD),
         label: 'Tiết kiệm',
-        amount: '${finance.total_saving} đ',
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const SavingsView()),
-        ),
+        badge: finance.saving > 0
+            ? '${finance.saving.toInt()} mục tiêu'
+            : null,
+        amount: _formatAmountOrEmpty(finance.total_saving),
+        amountColor: finance.total_saving <= 0 ? Colors.grey.shade500 : null,
+        onTap: () => _openPage(context, const SavingsView()),
       ),
       CategoryItem(
         icon: Icons.inventory_2_outlined,
         iconBgColor: const Color(0xFFF3E5F5),
         label: 'Tài sản',
-        badge: '${finance.asset} loại',
-        amount: '${finance.total_asset} đ',
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const AssetsView()),
-        ),
+        badge: finance.asset > 0 ? '${finance.asset.toInt()} loại' : null,
+        amount: _formatAmountOrEmpty(finance.total_asset),
+        amountColor: finance.total_asset <= 0 ? Colors.grey.shade500 : null,
+        onTap: () => _openPage(context, const AssetsView()),
       ),
       CategoryItem(
         icon: Icons.credit_score_outlined,
         iconBgColor: const Color(0xFFE8EAF6),
         label: 'Tài khoản tín dụng',
         hasArrow: true,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const CreditAccountsView()),
-        ),
+        onTap: () => _openPage(context, const CreditAccountsView()),
       ),
     ];
   }

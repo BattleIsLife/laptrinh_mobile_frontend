@@ -59,7 +59,14 @@ class _MainScreenState extends State<MainScreen> {
       body: IndexedStack(index: _currentIndex, children: _pages),
       bottomNavigationBar: AppBottomNavBar(
         currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
+        onTap: (index) {
+          setState(() => _currentIndex = index);
+          if (index == 0) {
+            _dashboardController.loadDashboard();
+          } else if (index == 1) {
+            _financeController.loadfinance();
+          }
+        },
       ),
     );
   }

@@ -6,8 +6,30 @@ import '../../models/finance.dart';
 class MonthlySummaryCard extends StatelessWidget {
   final Finance finance;
   const MonthlySummaryCard({super.key, required this.finance});
+
+  String _formatVnd(double amount) {
+    final isNegative = amount < 0;
+    final formatted = amount
+        .abs()
+        .round()
+        .toString()
+        .replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (m) => '${m[1]}.',
+        );
+    return isNegative ? '-$formatted' : formatted;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final netCashFlow = finance.net_cash_flow;
+    final statusText = netCashFlow > 0
+        ? 'Dòng tiền dương'
+        : (netCashFlow < 0 ? 'Dòng tiền âm' : 'Cân bằng');
+    final statusColor = netCashFlow > 0
+        ? Colors.blue
+        : (netCashFlow < 0 ? Colors.red : Colors.grey);
+    final hasDebt = finance.total_remaining_amount > 0;
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 17),
       padding: const EdgeInsets.all(14),
@@ -33,7 +55,7 @@ class MonthlySummaryCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryLight.withValues(alpha: 0.1),
+                  color: statusColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
@@ -41,17 +63,18 @@ class MonthlySummaryCard extends StatelessWidget {
                     Container(
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(
-                        color: Colors.blue,
+                      decoration: BoxDecoration(
+                        color: statusColor,
                         shape: BoxShape.circle,
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Text(
-                      'Dòng tiền dương',
+                    Text(
+                      statusText,
                       style: TextStyle(
                         fontSize: 10,
-                        color: AppTheme.textPrimary,
+                        fontWeight: FontWeight.w600,
+                        color: statusColor,
                       ),
                     ),
                   ],
@@ -78,11 +101,11 @@ class MonthlySummaryCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${finance.net_cash_flow} đ',
+                '${_formatVnd(finance.net_cash_flow)} đ',
                 style: TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.primaryDark,
+                  color: netCashFlow < 0 ? Colors.red : AppTheme.primaryDark,
                 ),
               ),
               Text(
@@ -133,7 +156,7 @@ class MonthlySummaryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${finance.total_income} đ',
+                      '${_formatVnd(finance.total_income)} đ',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -165,7 +188,7 @@ class MonthlySummaryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${finance.total_expense} đ',
+                      '${_formatVnd(finance.total_expense)} đ',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -180,20 +203,23 @@ class MonthlySummaryCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color.fromARGB(
-                255,
-                246,
-                143,
-                136,
-              ).withValues(alpha: 0.05),
+              color: hasDebt
+                  ? Colors.red.withValues(alpha: 0.05)
+                  : Colors.green.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.red.withValues(alpha: 0.2)),
+              border: Border.all(
+                color: hasDebt
+                    ? Colors.red.withValues(alpha: 0.2)
+                    : Colors.green.withValues(alpha: 0.25),
+              ),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.warning_amber_rounded,
-                  color: Colors.red,
+                Icon(
+                  hasDebt
+                      ? Icons.warning_amber_rounded
+                      : Icons.check_circle_outline,
+                  color: hasDebt ? Colors.red : Colors.green,
                   size: 18,
                 ),
                 const SizedBox(width: 8),
@@ -202,21 +228,29 @@ class MonthlySummaryCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Tổng dư nợ cần theo dõi',
-                        style: TextStyle(fontSize: 10, color: Colors.red),
+                        hasDebt
+                            ? 'Tổng dư nợ cần theo dõi'
+                            : 'Tình trạng dư nợ',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: hasDebt ? Colors.red : Colors.green.shade700,
+                        ),
                       ),
                       Text(
-                        '${finance.total_remaining_amount} đ',
+                        hasDebt
+                            ? '${_formatVnd(finance.total_remaining_amount)} đ'
+                            : 'Không có dư nợ',
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: hasDebt ? 18 : 14,
                           fontWeight: FontWeight.bold,
-                          color: Colors.red,
+                          color: hasDebt ? Colors.red : Colors.green.shade700,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.priority_high, color: Colors.red, size: 20),
+                if (hasDebt)
+                  const Icon(Icons.priority_high, color: Colors.red, size: 20),
               ],
             ),
           ),
