@@ -92,26 +92,44 @@ class ProfileHeader extends StatelessWidget {
             style: TextStyle(fontSize: 13, color: Colors.grey),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              _buildBadge(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final healthBadge = _buildBadge(
                 icon: Icons.shield,
                 color: Colors.green,
                 label: 'Sức khoẻ tài chính',
                 value: profile.financialHealth.score <= 0
                     ? 'Chưa có dữ liệu'
                     : '${_formatScore(profile.financialHealth.score)}/${_formatScore(profile.financialHealth.maxScore)} • ${profile.financialHealth.statusText}',
-              ),
-              const SizedBox(width: 12),
-              _buildBadge(
+              );
+              final creditBadge = _buildBadge(
                 icon: Icons.trending_up,
                 color: Colors.blue,
                 label: 'Điểm tín dụng',
                 value: profile.creditScore.score <= 0
                     ? 'Chưa có dữ liệu'
                     : '${_formatScore(profile.creditScore.score)} • ${profile.creditScore.tierText}',
-              ),
-            ],
+              );
+
+              if (constraints.maxWidth < 480) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    healthBadge,
+                    const SizedBox(height: 10),
+                    creditBadge,
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: healthBadge),
+                  const SizedBox(width: 12),
+                  Expanded(child: creditBadge),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -124,24 +142,25 @@ class ProfileHeader extends StatelessWidget {
     required String label,
     required String value,
   }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: color, size: 20),
-            const SizedBox(width: 8),
-            Column(
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label, style: TextStyle(fontSize: 10, color: color)),
                 Text(
                   value,
+                  softWrap: true,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
@@ -149,8 +168,8 @@ class ProfileHeader extends StatelessWidget {
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

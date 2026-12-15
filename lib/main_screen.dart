@@ -76,6 +76,8 @@ class _MainScreenState extends State<MainScreen> {
             _dashboardController.loadDashboard();
           } else if (index == 1) {
             _financeController.loadfinance();
+          } else if (index == 4) {
+            _profileController.loadprofile();
           }
         },
       ),

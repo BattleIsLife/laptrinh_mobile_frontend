@@ -321,12 +321,15 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
               children: [
                 Icon(icon, size: 16, color: Colors.blue),
                 const SizedBox(width: 6),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.blue,
+                Expanded(
+                  child: Text(
+                    title,
+                    softWrap: true,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blue,
+                    ),
                   ),
                 ),
               ],
@@ -357,12 +360,17 @@ class _ProfileInfoCardState extends State<ProfileInfoCard> {
           label,
           style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: valueColor ?? Colors.black87,
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            softWrap: true,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: valueColor ?? Colors.black87,
+            ),
           ),
         ),
       ],
